@@ -3,6 +3,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2427'/%3E%3Cpath d='M20 54V10M32 54V10M44 54V10M14 22h36M14 40h36' stroke='%2328A5A8' stroke-width='5' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="style.css?v=20261201"><link rel="stylesheet" href="tower.css?v=20261201"></head>
 <body>
 <div class="shell">
@@ -33,9 +34,9 @@
  <!-- SIMULATE -->
  <section class="ws active" id="ws-sim" aria-label="Simulate">
   <div class="ws-head"><h1>What happens when you put a lot of robots in a tall building?</h1>
-   <p>A 40-storey office: 100 people on every floor and 20 service robots share the lifts. Choose a lift system, press <b>Start</b>, and watch the queues (amber), the cars and the robots (teal) in section, and every car's path over time.</p></div>
+   <p>A 40-storey office: 100 people on every floor and 20 service robots share the lifts. Choose a lift system, press <b>Start</b>, and watch the queues (amber), the cars and the robots (teal) in 3D or in section, and every car's path over time.</p></div>
   <div class="sim-grid">
-   <div class="sheet section-sheet"><div class="sheet-bar"><h2>Section</h2><span class="note">Amber bars: people waiting · teal dots: robots waiting / working · teal outline: robot aboard</span></div><canvas id="c-section"></canvas></div>
+   <div class="sheet section-sheet"><div class="sheet-bar"><div class="seg small" id="view-seg" role="tablist"><button data-view="3d" class="active">3D tower</button><button data-view="section">Section</button></div><span class="note" id="view-note">Drag to orbit, scroll to zoom. Shafts are coloured by zone and span only the floors they pass; the teal slab is the sky lobby. Amber: people waiting · teal cubes: robots · teal outline: robot aboard.</span></div><div id="v3d" class="v3d"></div><canvas id="c-section" hidden></canvas></div>
    <div class="sim-right">
     <div class="sheet"><div class="sheet-bar"><h2>Space–time diagram</h2><span class="note">Each line is one car. Thick teal: a robot is aboard. Shaded: peak demand.</span></div><canvas id="c-st"></canvas></div>
     <div class="sheet core-sheet"><div class="sheet-bar"><h2>Core plan</h2><label class="field">Floor <input id="core-floor" type="range" min="0" max="39" value="5"></label><span class="note">Coloured shafts stop here, grey ones pass through.</span></div><canvas id="c-core"></canvas></div>

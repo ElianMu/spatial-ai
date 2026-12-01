@@ -47,10 +47,10 @@ $('#f-apply').onclick=()=>{const g=readForm();if(g.robotPolicy==='dedicated'&&g.
  if(g.sky>=0&&g.shuttleCars<1){$('#f-error').textContent='A sky lobby needs at least one shuttle car.';return;}
  if(!validTower(g)){$('#f-error').textContent='Zone tops must rise in steps of at least 3 floors and end at 39; one car count (1–8) per zone.';return;}
  $('#f-error').textContent='';const preset=$('#f-preset').value;if(preset)g.name=P[preset].name;else if(JSON.stringify(g)!==JSON.stringify(state.genome))g.name='Custom design';load(g);};
-function load(g,{start=false}={}){state.genome=clone(g);state.tower=new Tower(state.genome);state.running=start;$('#t-start').textContent=start?'Pause':'Start';fillForm(state.genome);
+function load(g,{start=false}={}){state.genome=clone(g);view3d?.build(state.genome);state.tower=new Tower(state.genome);state.running=start;$('#t-start').textContent=start?'Pause':'Start';fillForm(state.genome);
  $('#core-floor').max=g.floors-1;$('#t-scen-label').innerHTML=`<b style="color:#E9EDEA">${g.name??'Design'}</b> · ${SCENARIOS[g.scenario].label} · ${describeTower(g).zones}, ${describeTower(g).sky}, ${describeTower(g).robots}`;
  history.replaceState(null,'',`?g=${enc(state.genome)}${params.get('ws')?`&ws=${params.get('ws')}`:''}`);renderSim(true);}
-function renderSim(all=false){const t=state.tower,snap=t.snapshot();drawSection($('#c-section'),state.genome,snap);$('#t-clock').textContent=fmtTime(t.time);
+function renderSim(all=false){const t=state.tower,snap=t.snapshot();if(viewMode==='3d'&&view3d)view3d.update(snap);else drawSection($('#c-section'),state.genome,snap);$('#t-clock').textContent=fmtTime(t.time);
  if(all||state.frame%6===0)drawSpaceTime($('#c-st'),state.genome,t.trace,{window:t.time<600?null:900});
  if(all||state.frame%20===0){$('#t-perf').innerHTML=t.time<60?'<p class="muted">Press Start: measures appear after the first simulated minute.</p>':perfHTML(snap.score);$('#t-score').textContent=t.time<60?'–':snap.score.score.toFixed(1);}
  if(all)drawCore($('#c-core'),state.genome,+$('#core-floor').value);}
@@ -62,6 +62,15 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;state.frame++;
  if(state.running&&activeWs==='sim'){const t=state.tower,steps=Math.round(+$('#t-speed').value*dt/SPEC.dt);for(let i=0;i<steps&&t.time<SPEC.duration;i++)t.update(SPEC.dt);
   if(t.time>=SPEC.duration){state.running=false;$('#t-start').textContent='Run again';renderSim(true);}else renderSim();}
  cyoaTick(dt);requestAnimationFrame(loop);}
+
+// ---------------------------------------------------------------- 3D view ---
+let view3d=null,viewMode=params.get('view')==='section'?'section':'3d';
+const SECTION_NOTE='Amber bars: people waiting · teal dots: robots waiting / working · teal outline: robot aboard',V3D_NOTE=$('#view-note').textContent;
+async function setView(mode){viewMode=mode;$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+ if(mode==='3d'&&!view3d){try{const m=await import('./tower-3d.mjs?v=20261201');view3d=m.createTowerView($('#v3d'));view3d.build(state.genome);}
+  catch(e){console.warn('3D view unavailable',e);$('#view-seg [data-view="3d"]').disabled=true;viewMode=mode='section';$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view==='section'));}}
+ $('#v3d').hidden=mode!=='3d';$('.sim-grid').classList.toggle('wide3d',mode==='3d');$('#c-section').hidden=mode==='3d';$('#view-note').textContent=mode==='3d'?V3D_NOTE:SECTION_NOTE;renderSim(true);}
+$$('#view-seg button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 
 // ---------------------------------------------------------------- workspaces ---
 let activeWs='sim';
@@ -149,5 +158,5 @@ $('#t-score-note').innerHTML=scoreNote();
 
 // ---------------------------------------------------------------- boot ---
 load(state.genome,{start:params.get('autostart')==='1'});if(params.get('speed'))$('#t-speed').value=params.get('speed');
-showWs(params.get('ws')||'sim');requestAnimationFrame(loop);
+showWs(params.get('ws')||'sim');setView(viewMode);requestAnimationFrame(loop);
 window.towerApp={state,load,showWs,cyoaStart,cyoaRound,choose,evolve,evo,cy};

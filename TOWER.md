@@ -65,6 +65,8 @@ node tower-experiments.mjs   # writes tower-results/*.csv and results.json (≈8
 node server.cjs              # then open http://127.0.0.1:8088/
 ```
 
+The Simulate workspace opens on a 3D view of the tower (`tower-3d.mjs`): one translucent shaft per car, coloured by zone and spanning only the floors it serves, the sky lobby as a teal slab, cars moving with the simulation, amber figures queuing at each lift lobby and teal robot cubes. The **Section** toggle shows the same run as a 2D section; add `?view=section` to the URL to open on it.
+
 ## 6. Limits
 
 Walking inside floors is not modelled in the tower (it is in the 3D model). No destination dispatch, double-deck cars or stairs. Cars have constant speed between stops (the usual round-trip approximation). Robot tasks are uniform over floors. Cost figures are illustrative indices, not prices.

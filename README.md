@@ -9,7 +9,7 @@ Ten staff members (two per floor) and an office dog share the building. Each age
 ## Two scales
 
 * **`floors.html` — the five-floor model.** One robot, MOMO, learns a building with simulated sensors, including how to find and ride its lifts.
-* **`index.html` (home page) — robot-aware vertical circulation.** Twenty robots and 3,900 people share the lifts of a 40-storey office. Compare lift zoning, sky lobbies, robot service lifts and sharing rules; breed new lift systems in the designer; see the findings and the design proposal. Write-up: [TOWER.md](TOWER.md).
+* **`index.html` (home page) — robot-aware vertical circulation.** Twenty robots and 3,900 people share the lifts of a 40-storey office. Watch it run as a 3D tower (orbit and zoom; shafts coloured by zone, moving cars, queues and robots) or as a 2D section. Compare lift zoning, sky lobbies, robot service lifts and sharing rules; breed new lift systems in the designer; see the findings and the design proposal. Write-up: [TOWER.md](TOWER.md).
 
 ## The building
 
