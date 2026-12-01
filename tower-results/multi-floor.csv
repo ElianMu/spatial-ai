@@ -1,5 +1,5 @@
-scheme,score,awt,p95,journey,hc5,queueEnd,robotTrip,robotWait,robotTrips,transfers,sharedPct,blocked,cars,shafts,coreMax,efficiency,net,cost
-"3 zones, shared",27.27,106.63,358,185.53,11.4,100,156.97,81.43,123,0.37,31.07,1170.67,18,18,315.2,86,53687,30.4
-"sky lobby, shared",41.43,51.73,135.33,148.47,12.43,20.33,149.93,52.03,132.67,0.86,38.77,749,24,14,269.6,86.3,53837,26.6
-3 zones + 3 service lifts,42.83,61.43,213.5,141.07,12.07,22.33,146.53,99.83,132.33,0,0,0,21,21,349.4,83.9,52354,37.5
-sky lobby + 3 service lifts,68.13,27.13,67.83,119.27,12.57,12.33,148.6,101.1,130.33,0,0,0,27,17,303.8,84.2,52520,33.7
+scheme,score,awt,p95,journey,hc5,queueEnd,robotTrip,robotWait,robotTrips,transfers,robotWalk,floorsMapped,reuse,replans,sharedPct,blocked,encounterPct,cars,shafts,coreMax,efficiency,net,cost
+"3 zones, shared",28.97,89.2,305,168.33,11.63,68.33,262.03,75.47,79,0.37,91.03,5,33,380.67,22.47,899.67,4.3,18,18,315.2,86,53687,30.4
+"sky lobby, shared",47.03,42.7,108,137.33,12.4,5,286.3,47.97,76.33,0.99,115.9,5.73,24,431.33,28.07,505.67,2.03,24,14,269.6,86.3,53837,26.6
+3 zones + 3 service lifts,45.2,61.43,213.5,141.07,12.07,22.33,179.07,33.5,107.67,0,80.63,5.97,49.33,299.67,0,0,0.03,21,21,349.4,83.9,52354,37.5
+sky lobby + 3 service lifts,70.6,27.13,67.83,119.27,12.57,12.33,180.43,35.27,108,0,82.6,6.1,41.67,381.67,0,0,0.03,27,17,303.8,84.2,52520,33.7

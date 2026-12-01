@@ -1,5 +1,5 @@
 // Checks for the vertical-circulation simulation:   node tower-test.mjs
-import {Tower,evaluateTower,presets,mutateTower,validTower,deriveGroups,spaceReport,skyFloor,SPEC} from './tower-sim.mjs?v=20261201';
+import {Tower,evaluateTower,presets,mutateTower,validTower,deriveGroups,spaceReport,skyFloor,SPEC} from './tower-sim.mjs?v=20261202';
 const P=presets();let pass=0,fail=0;
 const check=(name,ok,info='')=>{console.log(`${ok?'PASS':'FAIL'}  ${name}${info?`  (${info})`:''}`);ok?pass++:fail++;};
 
@@ -35,5 +35,33 @@ check('Single zone fails the peak; three zones clear it',evaluateTower({...P.sin
 
 // 6. Speed (the designer evaluates many candidates).
 const t0=performance.now();for(let i=0;i<5;i++)evaluateTower({...P.sky,seed:i+1});const ms=(performance.now()-t0)/5;check('One 30-minute, 40-floor evaluation runs in under 1 s',ms<1000,`${ms.toFixed(0)} ms`);
+
+// 7. One building: every floor has a plan generated from the lifts, and robots move on it.
+const FL=await import('./tower-floors.mjs?v=20261202');const {floorPlan,coreLayout,createTower,evaluateFull,glareAt,C:CELL,N:NC,cellAt,id:cid}=FL;
+let plansOk=true,lobbiesOk=true,shaftsOk=true,why='';
+for(const name of ['zoned','sky','separated']){const g=P[name],G=deriveGroups(g),L=coreLayout(g,G);
+ for(let f=0;f<g.floors;f++){const p=floorPlan(g,f,G,L);
+  for(const l of p.lobbies){const k=cid(cellAt(l.inside.x),cellAt(l.inside.z));if(!p.reach[k]){plansOk=false;why=`${name} ${p.label} lobby ${l.label}`;}}
+  for(const r of p.rooms){const d=p.doors.find(x=>x.room===p.rooms.indexOf(r));if(!r.closed&&d&&!p.reach[d.k]){plansOk=false;why=`${name} ${p.label} ${r.name}`;}}
+  if(!p.spots.length){plansOk=false;why=`${name} ${p.label} no desks`;}
+  const stops=G.filter(gr=>gr.set.has(f)).map(gr=>gr.id).sort().join(),lob=p.lobbies.map(l=>l.group).sort().join();if(stops!==lob)lobbiesOk=false;
+  for(const b of L.bays){if(!(f>=b.gr.lo&&f<=b.gr.hi))continue;for(const c of b.cars){const k=cid(cellAt(c.cx),cellAt(c.cz));if(p.grid[k]!==CELL.SHAFT)shaftsOk=false;}}}}
+check('Every lift lobby, open room and desk area is reachable on all 40 floors (3 designs)',plansOk,why);
+check('A floor has a lift lobby exactly for the banks that stop there',lobbiesOk);
+check('Every car has a shaft on every floor it passes, where the 3D view puts it',shaftsOk);
+const ld=d=>{const L=coreLayout({...P.zoned,lobbyDepth:d});return (L.z1-L.z0)*(L.x1-L.x0);};check('Deeper lift lobbies make a bigger core',ld(4.2)>ld(2.4),`${ld(2.4).toFixed(0)} → ${ld(4.2).toFixed(0)} m²`);
+const GZ=deriveGroups({...P.zoned,fitout:'repeated'}),a5=floorPlan({...P.zoned,fitout:'repeated'},5,GZ),a8=floorPlan({...P.zoned,fitout:'repeated'},8,GZ),v8=floorPlan(P.zoned,8,deriveGroups(P.zoned));
+const same=(x,y)=>x.grid.every((v,k)=>v===y.grid[k]||v===CELL.CLOSED||y.grid[k]===CELL.CLOSED);check('Repeated fit-out: floors of one zone share a plan; varied: they differ',same(a5,a8)&&!same(a5,v8));
+const {conditionsAt}=await import('./realworld.mjs?v=20261202'),ga=d=>glareAt(conditionsAt(new Date(d),null));
+check('Glare: low March morning sun enters the east façade; none at noon in June or at night',ga('2026-03-20T13:00:00Z').some(x=>x.side==='E')&&ga('2026-06-21T17:00:00Z').length===0&&ga('2026-03-20T03:00:00Z').length===0,ga('2026-03-20T13:00:00Z').map(x=>x.side).join(''));
+const t1=performance.now(),e1=evaluateFull(P.sky),ms1=performance.now()-t1,e2=evaluateFull(P.sky);
+check('A run with every floor is deterministic',JSON.stringify(e1)===JSON.stringify(e2));check('A run with every floor takes under 4 s',ms1<4000,`${ms1.toFixed(0)} ms`);
+check('Robots finish trips, map new floors and plan around obstacles',e1.robots.trips>30&&e1.robots.floorsMapped>2&&e1.robots.landmarks>10&&e1.robots.replans>0,`${e1.robots.trips} trips, ${e1.robots.floorsMapped} floors mapped`);
+const tw=createTower(P.zoned);tw.run(900);const bad=tw.robots.filter(r=>r.state!=='riding'&&[CELL.WALL,CELL.SHAFT,CELL.CORE,CELL.DESK].includes(tw.layer.plan(r.floor).grid[cid(cellAt(r.x),cellAt(r.z))]));
+check('No robot stands inside a wall, shaft or desk',bad.length===0,bad.map(r=>r.id).join(' '));
+const knownOnly=tw.robots.every(r=>[...r.maps.keys()].every(f=>r.known.has(f)||f===r.floor));check('A robot only has maps of floors it has been on',knownOnly);
+check('Typical-floor memory is reused when on, never when off',evaluateFull(P.zoned).robots.reuse>0&&evaluateFull(P.zoned,{memoryReuse:false}).robots.reuse===0);
+const avg=(o)=>[11,23,37,41].reduce((s,seed)=>s+evaluateFull({...P.zoned,seed,...o}).robots.walkPerTrip,0)/4,wOwn=avg({}),wAll=avg({robotMaps:'building'});
+check('Robots given the building map walk less than robots that explore',wAll<wOwn*.85,`${wOwn.toFixed(0)} → ${wAll.toFixed(0)} m per trip`);
 
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

@@ -17,6 +17,13 @@
 //   robotCars    service lifts for robots only (stop at every floor)
 //   robotPolicy  how robots use passenger lifts: shared | people-first | exclusive | offpeak | dedicated
 //   robots       number of service robots; peoplePerFloor; scenario (morning | lunch | day); seed
+//   lobbyDepth   m between facing cars in a lift lobby (2.4–4.5): deeper lobbies hold the queue, cost floor area
+//   serviceLobby 'back' (robot service lifts open onto their own side of the core) | 'shared' (next to passenger lobbies)
+//   robotMaps    what robots are given: 'own' (their own floor) | 'transfer' (+ ground and sky lobby) | 'building' (every floor plan)
+//   fitout       'varied' (each floor laid out differently) | 'repeated' (floors with the same core share one fit-out)
+//
+// With the floor layer (tower-floors.mjs) every floor also has a plan and robots walk, scan and map
+// it; this module then leaves the robots' horizontal movement and route choice to that layer.
 //
 // Model (documented simplifications): cars move at constant rated speed, and every stop costs
 // v/a for acceleration plus braking, door time and a boarding time per rider (the usual
@@ -61,7 +68,7 @@ const clamp01=x=>Math.max(0,Math.min(1,x));
 const ratedSpeed=rise=>Math.max(1.6,Math.min(8,Math.round(rise/24*2)/2));
 
 // ---------------------------------------------------------------- genomes ---
-export function presets(){const base={floors:40,robots:20,peoplePerFloor:100,scenario:'morning',seed:11,shuttleCars:0,robotCars:0,sky:-1,robotPolicy:'shared'};
+export function presets(){const base={floors:40,robots:20,peoplePerFloor:100,scenario:'morning',seed:11,shuttleCars:0,robotCars:0,sky:-1,robotPolicy:'shared',lobbyDepth:3.0,serviceLobby:'back',fitout:'varied',robotMaps:'own'};
  return {
   single:{...base,name:'Single zone',zoneTops:[39],cars:[8]},
   zoned:{...base,name:'Three zones',zoneTops:[13,26,39],cars:[6,6,6]},
@@ -99,6 +106,9 @@ export function mutateTower(parent,seed){const r=prng(seed),changes=[];let g=clo
   ()=>{if(g.sky>=0){g.sky=-1;g.shuttleCars=0;changes.push('removed the sky lobby');}else if(g.zoneTops.length>=3){const mid=Math.floor((g.zoneTops.length-1)/2);g.sky=mid;g.shuttleCars=Math.max(2,g.shuttleCars);changes.push(`added a sky lobby at floor ${g.zoneTops[mid]+1}`);}},
   ()=>{if(g.sky<0)return;const d=r.u()<.5?-1:1;if(g.shuttleCars+d<1||g.shuttleCars+d>8)return;g.shuttleCars+=d;changes.push(`${d>0?'added':'removed'} a shuttle (${g.shuttleCars})`);},
   ()=>{const d=g.robotCars===0?1:(r.u()<.5?-1:1);if(g.robotCars+d<0||g.robotCars+d>3)return;g.robotCars+=d;if(g.robotCars===0&&g.robotPolicy==='dedicated')g.robotPolicy='shared';changes.push(g.robotCars?`${g.robotCars} robot service lift${g.robotCars>1?'s':''}`:'removed the robot service lift');},
+  ()=>{const ld=+(Math.max(2.4,Math.min(4.5,(g.lobbyDepth??3)+(r.u()<.5?-.3:.3)))).toFixed(1);if(ld===(g.lobbyDepth??3))return;g.lobbyDepth=ld;changes.push(`lift lobbies ${ld} m deep`);},
+  ()=>{if(!g.robotCars)return;g.serviceLobby=(g.serviceLobby??'back')==='back'?'shared':'back';changes.push(g.serviceLobby==='back'?'service lifts open onto their own side of the core':'service lifts open next to the passenger lobbies');},
+  ()=>{g.fitout=(g.fitout??'varied')==='varied'?'repeated':'varied';changes.push(g.fitout==='repeated'?'repeat one fit-out on every typical floor':'lay out each floor differently');},
   ()=>{const opts=Object.keys(POLICIES).filter(p=>p!==g.robotPolicy&&(p!=='dedicated'||g.robotCars>0));const p=r.pick(opts);g.robotPolicy=p;changes.push(`robot policy: ${POLICIES[p].label.toLowerCase()}`);},
  ];
  for(let tries=0;tries<40&&changes.length<1+(r.u()<.4?1:0);tries++){const before=clone(g),n=changes.length;r.pick(ops)();if(!validTower(g)){g=before;changes.length=n;}}
@@ -107,6 +117,7 @@ export function mutateTower(parent,seed){const r=prng(seed),changes=[];let g=clo
 export function describeTower(g){const groups=deriveGroups(g),S=skyFloor(g);
  return {zones:`${g.zoneTops.length} zone${g.zoneTops.length>1?'s':''} (${g.cars.join('+')} cars)`,sky:S!==null?`sky lobby L${S} + ${g.shuttleCars} shuttles`:'no sky lobby',
   robots:`${g.robots} robots, ${POLICIES[g.robotPolicy].label.toLowerCase()}${g.robotCars?`, ${g.robotCars} service lift${g.robotCars>1?'s':''}`:''}`,
+  floors:`${(g.fitout??'varied')==='repeated'?'repeated':'varied'} fit-out, ${({own:'robots know their own floor',transfer:'robots given ground + sky lobby maps',building:'robots given the building map'})[g.robotMaps??'own']}, lobbies ${g.lobbyDepth??3} m deep${g.robotCars?`, service lifts ${(g.serviceLobby??'back')==='back'?'on their own side':'beside passenger lobbies'}`:''}`,
   cars:groups.reduce((a,x)=>a+x.cars,0),groups:groups.map(x=>x.label)};}
 
 // ---------------------------------------------------------------- space and cost ---
@@ -114,7 +125,7 @@ export function describeTower(g){const groups=deriveGroups(g),S=skyFloor(g);
 // and highest stop (so sky-lobby zones stack above lower zones in the same shafts), and a lift
 // lobby is needed on every floor where the car stops.
 export function spaceReport(g,groups=deriveGroups(g)){const N=g.floors,S=skyFloor(g),perFloor=[];let net=0,gross=0;
- for(let f=0;f<N;f++){let shafts=0,lobby=0;for(const gr of groups){if(f>=gr.lo&&f<=gr.hi)shafts+=gr.cars;if(gr.set.has(f))lobby+=gr.cars*SPEC.lobbyPerCar;}
+ for(let f=0;f<N;f++){let shafts=0,lobby=0;for(const gr of groups){if(f>=gr.lo&&f<=gr.hi)shafts+=gr.cars;if(gr.set.has(f))lobby+=gr.cars*SPEC.lobbyPerCar*(g.lobbyDepth??3)/3;}
   const core=SPEC.fixedCore+shafts*SPEC.shaftArea+lobby,use=f===0?0:f===S?.5*(SPEC.plate-core):SPEC.plate-core;
   perFloor.push({f,shafts,core:+core.toFixed(1),usable:+Math.max(0,use).toFixed(1)});if(f>0){net+=Math.max(0,use);gross+=SPEC.plate;}}
  let cost=0;for(const gr of groups){const rise=(gr.hi-gr.lo)*SPEC.floorHeight;cost+=gr.cars*(.3+.006*rise+.08*gr.speed+.004*rise);}
@@ -196,7 +207,7 @@ export class Tower{
   if(a.type==='robot'){a.trip.waits.push(this.time-a.waitStart);a.memory[a.legs[a.leg].g.id]=(a.memory[a.legs[a.leg].g.id]??(this.time-a.waitStart))*.6+(this.time-a.waitStart)*.4;}
   const robots=c.riders.filter(x=>x.type==='robot'),people=c.riders.filter(x=>x.type==='person');
   if(robots.length&&people.length){for(const p of people)if(!p.shared){p.shared=true;this.stats.sharedPeople++;}for(const r of robots)if(!r.trip.shared){r.trip.shared=true;this.stats.robotShared++;}}}
- alight(a,f){a.car=null;a.floor=f;if(a.leg<a.legs.length-1){a.leg++;a.state='walking';a.timer=SPEC.transferWalk;return;}
+ alight(a,f){a.car=null;a.floor=f;if(a.type==='robot'&&this.layer){this.layer.alight(a,f);return;}if(a.leg<a.legs.length-1){a.leg++;a.state='walking';a.timer=SPEC.transferWalk;return;}
   if(a.type==='person'){a.state='done';this.stats.done.push({t0:a.t0,t1:this.time,wait:a.wait,journey:this.time-a.t0,legs:a.legs.length,shared:a.shared});}
   else{const t=a.trip;this.stats.robotTrips.push({t0:t.t0,t1:this.time,trip:this.time-t.t0,wait:t.waits.reduce((x,y)=>x+y,0),legs:a.legs.length,service:t.service,shared:!!t.shared,held:t.held});a.trip=null;a.tasks++;a.state='working';a.timer=this.rr.range(...SPEC.robotWork);}}
 
@@ -214,12 +225,12 @@ export class Tower{
 
  // ---- demand
  demand(dt){const t=this.time,[p0,p1]=SPEC.peak,shape=t<p0?.4+.6*t/p0:t<p1?1:Math.max(.3,1-.7*(t-p1)/(SPEC.duration-p1));
-  const rate=this.population*this.scn.peakShare/300*shape;let n=rate*dt;while(n>0){if(this.r.u()<Math.min(1,n)){const k=this.r.u(),o=this.offices;
+  const rate=this.population*this.scn.peakShare/300*shape*(this.g.scenario==='lunch'?this.lunchF??1:1);let n=rate*dt;while(n>0){if(this.r.u()<Math.min(1,n)){const k=this.r.u(),o=this.offices;
    if(this.g.scenario==='morning'){if(k<.92)this.spawnPerson(0,this.r.pick(o));else{const a=this.r.pick(o),b=this.r.pick(o);if(a!==b)this.spawnPerson(a,b);}}
    else if(this.g.scenario==='lunch'){if(k<.45)this.spawnPerson(0,this.r.pick(o));else if(k<.9)this.spawnPerson(this.r.pick(o),0);else{const a=this.r.pick(o),b=this.r.pick(o);if(a!==b)this.spawnPerson(a,b);}}
    else{if(k<.2)this.spawnPerson(0,this.r.pick(o));else if(k<.4)this.spawnPerson(this.r.pick(o),0);else{const a=this.r.pick(o),b=this.r.pick(o);if(a!==b)this.spawnPerson(a,b);}}}n-=1;}}
 
- update(dt=SPEC.dt){this.demand(dt);for(const a of this.robots)this.robotStep(a,dt);
+ update(dt=SPEC.dt){this.demand(dt);if(this.layer)this.layer.update(dt);else for(const a of this.robots)this.robotStep(a,dt);
   for(const a of this.active)if(a.state==='walking'){a.timer-=dt;if(a.timer<=0)this.startLeg(a);}
   for(const c of this.cars)this.stepCar(c,dt);this.time+=dt;
   if(this.time>=this.nextTrace){this.nextTrace+=this.traceEvery;this.trace.push([+this.time.toFixed(1),...this.cars.map(c=>+c.pos.toFixed(2)),...this.cars.map(c=>c.riders.some(x=>x.type==='robot')?1:0)]);}
@@ -238,14 +249,16 @@ export class Tower{
    journey:+mean(journeys).toFixed(1),hc5:+(peak5/Math.max(1,this.population)*100).toFixed(1),queueEnd:waiting.filter(p=>p.state==="waiting").length,population:this.population};
   const robots={count:this.g.robots,trips:rt.length,tripsPerHour:+(rt.length/(this.time/3600)).toFixed(0),meanTrip:+mean(rt.map(x=>x.trip)).toFixed(1),meanWait:+mean(rt.map(x=>x.wait)).toFixed(1),
    transfers:+mean(rt.map(x=>x.legs-1)).toFixed(2),sharedRides:st.robotShared,serviceShare:+(rt.filter(x=>x.service).length/Math.max(1,rt.length)*100).toFixed(0),heldMinutes:+(st.heldSeconds/60).toFixed(0)};
-  const conflict={sharedPeoplePct:+(st.sharedPeople/Math.max(1,this.people.length)*100).toFixed(1),blockedByRobot:st.blockedByRobot};
-  const parts={wait:clamp01(1-(people.awt-15)/45),journey:clamp01(1-(people.journey-60)/120),robots:this.g.robots?clamp01(1-(robots.meanTrip-60)/240)*(rt.length?1:0):1,
-   separation:clamp01(1-conflict.sharedPeoplePct/10-conflict.blockedByRobot/Math.max(1,this.people.length)*20),space:clamp01((space.efficiency-.7)/.15),cost:clamp01(1-(space.cost-10)/40)};
+  const fl=this.layer?.performance()??null;if(fl)Object.assign(robots,{walkPerTrip:fl.walkPerTrip,floorsMapped:fl.floorsMapped,landmarks:fl.landmarks,reuse:fl.reuse,lobbySearchNew:fl.lobbySearchNew,lobbySearchReused:fl.lobbySearchReused,replans:fl.replans,floorTasks:fl.floorTasks,doorsClosed:fl.doorsClosed});
+  const conflict={encounterPct:fl?fl.encounterShare:0,sharedPeoplePct:+(st.sharedPeople/Math.max(1,this.people.length)*100).toFixed(1),blockedByRobot:st.blockedByRobot};
+  const parts={wait:clamp01(1-(people.awt-15)/45),journey:clamp01(1-(people.journey-60)/120),robots:this.g.robots?clamp01(1-(robots.meanTrip-(fl?120:60))/(fl?300:240))*(rt.length?1:0):1,
+   separation:clamp01(1-conflict.sharedPeoplePct/10-conflict.blockedByRobot/Math.max(1,this.people.length)*20-conflict.encounterPct/50),space:clamp01((space.efficiency-.7)/.15),cost:clamp01(1-(space.cost-10)/40)};
   const W={wait:.3,journey:.15,robots:.15,separation:.1,space:.15,cost:.15};
   // A design that cannot clear its queue fails, however cheap or compact it is.
   const service=clamp01(1-3*people.queueEnd/Math.max(1,people.spawned));
   const score=+(100*service*Object.entries(W).reduce((s,[k,w])=>s+w*parts[k],0)).toFixed(1);
   return {score,service:+service.toFixed(3),parts:Object.fromEntries(Object.entries(parts).map(([k,v])=>[k,+v.toFixed(3)])),weights:W,people,robots,conflict,
+   site:fl?{clock:fl.clock,weather:fl.weather,temp:fl.temp,dni:fl.dni,sun:fl.sun,glare:fl.glare}:null,
    building:{floors:this.g.floors,cars:space.cars,shaftsGround:space.shaftsGround,coreMax:space.coreMax,efficiency:+(space.efficiency*100).toFixed(1),net:space.net,gross:space.gross,cost:space.cost},time:this.time};}
 
  snapshot(){const wait=new Array(this.g.floors).fill(0),rwait=new Array(this.g.floors).fill(0);

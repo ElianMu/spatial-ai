@@ -1,6 +1,6 @@
 // Drawings for the vertical-circulation study: building section with live cars and queues,
 // a space–time diagram of every car (the classic lift-engineering chart), and the core plan.
-import {deriveGroups,skyFloor,spaceReport,SPEC,SCENARIOS} from './tower-sim.mjs?v=20261201';
+import {deriveGroups,skyFloor,spaceReport,SPEC,SCENARIOS} from './tower-sim.mjs?v=20261202';
 
 export const GROUP_COLORS=['#4F7CAC','#C07A2C','#6B8F4E','#8A5FA8','#B5525C'];
 export const SHUTTLE='#3D4A52',SERVICE='#127F83',ROBOT='#127F83',PEOPLE='#D98B1C';

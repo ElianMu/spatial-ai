@@ -22,7 +22,8 @@
 .lineage{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--ink-2)}.lineage li{margin:3px 0}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
 .gcard h2{margin-bottom:4px}.gcard .why{font-size:12.5px;color:var(--ink-2);margin:4px 0 10px}
-.gcard .facts{font-size:11.5px;color:var(--muted);margin:8px 0}
+.gcard .gplan{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;margin-top:10px}.gcard .gplan canvas{width:170px;height:170px}.gcard .gplan .note{font-size:11.5px;color:var(--muted);margin:0}
+.gcard .facts{display:block;font-size:11.5px;color:var(--muted);margin:8px 0}
 .gcard .opt-canvases .sec,.gcard .opt-canvases .st{height:230px}
 .method{max-width:880px;font-size:13px}.method h2{margin:18px 0 6px}.method table{border-collapse:collapse;font-size:12px}.method td,.method th{border-bottom:1px solid var(--rule-2);padding:4px 8px;text-align:left}
 @media(max-width:1060px){.sim-grid,.cyoa2,.evo2{grid-template-columns:1fr}.section-sheet canvas{height:70vh}.gallery{grid-template-columns:1fr}}
@@ -38,3 +39,12 @@
 .v3d{width:100%;height:calc(100vh - 230px);min-height:520px;border-radius:4px;overflow:hidden;background:#F3F4F1}.v3d canvas{display:block;width:100%;height:100%}
 @media(max-width:1060px){.v3d{height:70vh}}
 .sim-grid.wide3d{grid-template-columns:minmax(360px,1.3fr) minmax(0,1fr)}
+.floor-sheet canvas{width:100%;aspect-ratio:1/1;height:auto;display:block;cursor:crosshair}
+.floor-nav{display:flex;gap:4px;align-items:center}.floor-nav select{font-size:12px}
+.ghost.small,button.small{padding:3px 8px;font-size:12px}
+.rb-card{font-size:12px}.rb-status{margin:2px 0 8px}.rb-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rb-card .kv td:last-child{text-align:left;font-weight:500}
+#rb-follow.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.site-info{line-height:1.45;margin-top:6px}.toolbar.tight{gap:6px;margin:6px 0 0;flex-wrap:wrap}
+@media(max-width:1300px){.rb-cols{grid-template-columns:1fr}}
+[hidden]{display:none!important}
