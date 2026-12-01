@@ -1,148 +1,107 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hearth Tower · a service robot learns a building</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2427'/%3E%3Cpath d='M14 50V14M50 50V14M14 32h36M24 50V40h16v10' stroke='%2328A5A8' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hearth Tower · Vertical circulation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2427'/%3E%3Cpath d='M20 54V10M32 54V10M44 54V10M14 22h36M14 40h36' stroke='%2328A5A8' stroke-width='5' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261112v">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<link rel="stylesheet" href="style.css?v=20261201"><link rel="stylesheet" href="tower.css?v=20261201"></head>
 <body>
 <div class="shell">
 
-<!-- Title block: what this is, transport, floors, site clock, score -->
 <header class="topbar">
- <a class="brand" href="./" aria-label="Hearth Tower home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 26V6M25 26V6M7 16h18M12 26v-5h8v5"/></svg><span><b>Hearth Tower</b><small>Avery Hall site, New York</small></span></a>
+ <a class="brand" href="./" aria-label="Vertical circulation home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 28V4M16 28V4M22 28V4M6 11h20M6 20h20"/></svg><span><b>Hearth Tower</b><small>Robot-aware vertical circulation</small></span></a>
  <div class="transport" role="group" aria-label="Simulation controls">
-  <button id="start" class="play">Start</button>
-  <button id="reset" class="ghost" title="Reset the simulation">Reset</button>
-  <label class="speed" title="Simulation speed"><span class="sr">Speed</span><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
-  <span class="simclock"><span id="clock">00:00</span><small>simulated</small></span>
+  <button id="t-start" class="play">Start</button>
+  <button id="t-reset" class="ghost">Reset</button>
+  <label class="speed"><span class="sr">Speed</span><select id="t-speed"><option value="10">10×</option><option value="30" selected>30×</option><option value="60">60×</option><option value="120">120×</option></select></label>
+  <span class="simclock"><span id="t-clock">00:00</span><small>of 30:00 simulated</small></span>
  </div>
- <div class="floor-tabs" role="group" aria-label="Floors"><button data-floor="both" class="active">Whole building</button><button data-floor="0">L1</button><button data-floor="1">L2</button><button data-floor="2">L3</button><button data-floor="3">L4</button><button data-floor="4">L5</button></div>
- <div class="siteclock" title="Site clock and sun (section Site &amp; time)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1"/></svg><span id="spec-clock">–</span></div>
- <div class="scorechip" title="Environment score: aggregate performance of every agent"><b id="env-score">–<span></span></b><small>environment score</small></div>
- <div class="tools"><button id="capture" class="icon" title="Save a screenshot"><svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="12" rx="2"/><circle cx="10" cy="11" r="3.2"/><path d="M7 5l1.4-2h3.2L13 5"/></svg><span class="sr">Screenshot</span></button><button id="record" class="icon" title="Record 12 seconds of the 3D view"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3" class="fill"/></svg><span class="sr">Record 12 s</span></button></div>
+ <div class="scen" id="t-scen-label"></div>
+ <div class="scorechip" style="margin-left:auto" title="Design score: people's service, robots' service, separation, floor-area efficiency and cost"><b id="t-score">–</b><small>design score</small></div>
 </header>
 
-<!-- Workspace rail -->
 <nav class="rail" aria-label="Workspaces">
- <button data-ws="model" class="active"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".5"/></svg>Model</button>
- <button data-ws="plans"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M3 10h8v10M11 4v6M15 10h6M15 10v5"/></svg>Plans</button>
- <button data-ws="mind"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Robot's map</button>
+ <button data-ws="sim" class="active"><svg viewBox="0 0 24 24"><path d="M7 21V3M12 21V3M17 21V3M4 8h16M4 15h16"/></svg>Simulate</button>
  <button data-ws="designer"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="8" height="14"/><rect x="13.5" y="5" width="8" height="14"/><path d="M6.5 9v6M17.5 9v6"/></svg>Designer</button>
- <button data-ws="site"><svg viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M6 18a6 6 0 0 1 12 0"/><circle cx="16.5" cy="6.5" r="2.5"/></svg>Site &amp; time</button>
- <a href="tower.html" title="Robot-aware vertical circulation: 40 floors, 20 robots"><svg viewBox="0 0 24 24"><path d="M7 21V3M12 21V3M17 21V3M4 8h16M4 15h16"/></svg>40-floor lifts</a>
- <a class="rail-doc" href="REQUIREMENTS.md" target="_blank" rel="noopener" title="How each course requirement is met"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z"/><path d="M9 11l2 2 4-4M9 17h7"/></svg>Brief</a>
+ <button data-ws="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>Gallery</button>
+ <button data-ws="findings"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16l4-5 4 3 5-7"/></svg>Findings</button>
+ <button data-ws="method"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>Method</button>
+ <a class="rail-doc" href="floors.html" title="The detailed five-floor model where MOMO learns floors and lifts"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>3D floors</a>
 </nav>
 
 <main class="workspaces">
 
- <!-- MODEL: the building as it really is, with MOMO's view modes -->
- <section class="ws active" id="ws-model" aria-label="3D model">
-  <div id="viewport">
-   <div id="loading">Laying out five floors…</div>
-   <div class="vp-top">
-    <div class="mode-tabs" role="group" aria-label="View mode"><button data-mode="realistic" class="active">Realistic</button><button data-mode="robot">Robot camera</button><button data-mode="semantic">Semantic</button><button data-mode="mapping">Mapping</button><button data-mode="navigation">Navigation</button><button data-mode="graph">Relations</button></div>
-    <div class="mode-legend" id="mode-legend"></div>
-   </div>
-   <div class="scene-badge"><b id="mode-title">Realistic 3D · observer view</b><span id="mode-help">The complete building as it really is. MOMO does not see this view.</span></div>
-   <div id="pov-hud" hidden><b>MOMO · RGB-D camera</b><span id="pov-text"></span></div>
-   <div class="vp-bottom">
-    <details class="layers"><summary>Layers &amp; quality</summary><div>
-     <label><input id="cones" type="checkbox" checked> Vision cones</label><label><input id="paths" type="checkbox" checked> Paths</label><label><input id="landmarks" type="checkbox" checked> Landmarks</label><label><input id="colliders" type="checkbox"> Colliders</label><label><input id="full-walls" type="checkbox"> Full-height walls</label>
-     <label class="q">Quality <select id="quality"><option value="balanced">Balanced</option><option value="high">High (ambient occlusion)</option><option value="fast">Fast</option></select></label>
-     <button id="home-view" class="ghost">Reset camera</button></div></details>
-    <span class="who"><i class="dot robot"></i>Robot <i class="dot person"></i>People <i class="dot dog"></i>Dog</span>
-    <span id="perf-readout"></span>
-   </div>
-  </div>
-  <!-- Readings drawn like a dimension string under the drawing -->
-  <div class="dimstring" aria-label="Live readings">
-   <div><strong id="coverage">0<span>%</span></strong><small>of walkable space known</small></div>
-   <div><strong id="rooms-known">0<span></span></strong><small>rooms recognised</small></div>
-   <div><strong id="objects-known">0<span></span></strong><small>objects in belief</small></div>
-   <div><strong id="completed">0<span></span></strong><small>tasks completed</small></div>
-   <div><strong id="pose-error">0<span></span></strong><small>pose error</small></div>
-   <div><strong id="battery">100<span>%</span></strong><small>battery</small></div>
-  </div>
- </section>
-
- <!-- PLANS: each agent's limited knowledge, whole building -->
- <section class="ws" id="ws-plans" aria-label="Knowledge plans">
-  <div class="ws-head"><h1>What each agent knows</h1><p>Every agent starts with an empty map. Grey is unknown; cells fill in only where the agent has looked.</p></div>
-  <div class="plans">
-   <div class="sheet map-sheet"><canvas id="map" width="900" height="440" aria-label="Selected agent's knowledge map"></canvas></div>
-   <div class="sheet plans-side">
-    <label class="field">Floor <select id="knowledge-floor"><option value="all" selected>All five floors</option><option value="0">L1</option><option value="1">L2</option><option value="2">L3</option><option value="3">L4</option><option value="4">L5</option></select></label>
-    <div class="seg"><button id="individual" class="active">One agent</button><button id="common">Shared by all</button></div>
-    <p id="knowledge-text" class="note"></p>
-    <ul class="key"><li><i style="background:#d9dbd0"></i>Unknown</li><li><i style="background:#f4f3e7"></i>Seen floor</li><li><i style="background:#748071"></i>Obstacle</li><li><i style="background:#b38b59"></i>Door</li><li><i style="background:#c5924d"></i>Landmark</li><li><i style="background:#2a8b77"></i>Seen by many</li><li><i style="border:1.5px solid #6f5bd1;background:none"></i>Lift landing</li><li><i style="border:1.5px solid #2f3a35;background:none"></i>Stair landing</li></ul>
-    <h2>Recent landmarks</h2><div id="landmark-list" class="landmarks"></div>
-    <button id="add-agents" class="ghost wide">Add six visitors with empty maps</button>
+ <!-- SIMULATE -->
+ <section class="ws active" id="ws-sim" aria-label="Simulate">
+  <div class="ws-head"><h1>What happens when you put a lot of robots in a tall building?</h1>
+   <p>A 40-storey office: 100 people on every floor and 20 service robots share the lifts. Choose a lift system, press <b>Start</b>, and watch the queues (amber), the cars and the robots (teal) in section, and every car's path over time.</p></div>
+  <div class="sim-grid">
+   <div class="sheet section-sheet"><div class="sheet-bar"><h2>Section</h2><span class="note">Amber bars: people waiting · teal dots: robots waiting / working · teal outline: robot aboard</span></div><canvas id="c-section"></canvas></div>
+   <div class="sim-right">
+    <div class="sheet"><div class="sheet-bar"><h2>Space–time diagram</h2><span class="note">Each line is one car. Thick teal: a robot is aboard. Shaded: peak demand.</span></div><canvas id="c-st"></canvas></div>
+    <div class="sheet core-sheet"><div class="sheet-bar"><h2>Core plan</h2><label class="field">Floor <input id="core-floor" type="range" min="0" max="39" value="5"></label><span class="note">Coloured shafts stop here, grey ones pass through.</span></div><canvas id="c-core"></canvas></div>
    </div>
   </div>
  </section>
 
- <!-- ROBOT'S MAP: reconstruction from memory + semantic scene graph -->
- <section class="ws" id="ws-mind" aria-label="Robot's reconstruction and scene graph">
-  <div class="ws-head"><h1>The building as MOMO understands it</h1><p>Built only from MOMO's own LiDAR and depth returns, its detections and the rooms it has recognised. Yellow dots are grasp points unlocked at close range.</p></div>
-  <div class="mind">
-   <div class="sheet mind-3d"><div class="sheet-bar"><label class="field">Show <select id="scan-floor" aria-label="Robot reconstruction floor"><option value="all" selected>Whole building</option><option value="follow">MOMO's current floor</option><option value="0">L1</option><option value="1">L2</option><option value="2">L3</option><option value="3">L4</option><option value="4">L5</option></select></label><label class="check"><input id="scan-follow" type="checkbox" checked> Follow MOMO</label></div>
-    <div id="robot-viewport"><div id="scan-empty">Start the simulation to see MOMO's first scan.</div><div class="scan-caption"><span id="scan-readout">0 scanned cells</span><span>Drag to orbit, scroll to zoom</span></div></div>
-    <ul class="key inline"><li><i style="background:#56c5a1"></i>Just scanned</li><li><i style="background:#7f9d90"></i>Free floor</li><li><i style="background:#5f7c71"></i>Obstacle, at its observed height</li><li><i style="background:#e8bc94"></i>Last seen person</li></ul></div>
-   <div class="sheet mind-graph"><div class="sheet-bar"><h2>Scene graph</h2><div class="seg small"><button id="graph-belief" class="active">MOMO's belief</button><button id="graph-truth">Ground truth</button></div></div>
-    <p class="note">Building → floor → room → zone → furniture → object → part</p>
-    <div class="levels" id="levels"></div>
-    <input id="graph-filter" placeholder="Filter, e.g. handle, pantry, chair" aria-label="Filter scene graph">
-    <div class="graph-body"><div id="graph-tree" class="graph-tree"></div><div id="inspector" class="inspector"><p class="empty">Pick a node, or click an object in the 3D model.</p></div></div></div>
-  </div>
- </section>
-
- <!-- DESIGNER: primary function -->
+ <!-- DESIGNER -->
  <section class="ws" id="ws-designer" aria-label="Environment designer">
-  <div class="ws-head"><h1>Design the environment</h1><p>An environment is a set of design choices: which stairs and lifts run, which doors are shut, where hindrance and affordance regions lie, where the dock and recycling station sit, and how many people work here. Every option is simulated with the full agent model and scored by how well its agents perform.</p></div>
-  <div class="seg big" role="tablist"><button data-dtab="cyoa" class="active">Compare two, pick one</button><button data-dtab="evo">Evolve over epochs</button></div>
-  <div id="designer">
-   <ul class="key zone-legend" id="designer-legend"></ul>
-   <div class="dpane active" data-dpane="cyoa">
-    <div class="toolbar"><button id="cyoa-start" class="primary">Generate two options</button><label class="field">Run each for <select id="cyoa-seconds"><option value="120">120 s</option><option value="180" selected>180 s</option><option value="300">300 s</option></select></label><button id="cyoa-stop" class="ghost">Stop</button><span id="cyoa-round" class="note"></span></div>
-    <div class="cyoa">
-     <div class="option" id="cyoa-A"><div class="option-head"><b>A</b><span class="changes">Press “Generate two options”.</span></div><canvas width="560" height="580"></canvas><div class="bar"><i></i></div><p class="perf"></p><p class="genome"></p><div class="option-actions"><button class="pick primary">Keep A and breed two more</button><button class="load ghost">Open A in the model</button></div></div>
-     <div class="option" id="cyoa-B"><div class="option-head"><b>B</b><span class="changes">Press “Generate two options”.</span></div><canvas width="560" height="580"></canvas><div class="bar"><i></i></div><p class="perf"></p><p class="genome"></p><div class="option-actions"><button class="pick primary">Keep B and breed two more</button><button class="load ghost">Open B in the model</button></div></div>
-    </div>
-    <h2>Your choices so far</h2><ol id="cyoa-lineage" class="lineage"></ol>
+  <div class="ws-head"><h1>Design the lift system</h1><p>Each environment is a <em>genome</em>: lift zones, cars per zone, a sky lobby and its shuttles, robot service lifts and the rule for how robots share passenger lifts. The brief stays fixed: 40 floors, 100 people per floor, 20 robots, morning peak.</p></div>
+  <div class="seg big" role="tablist"><button class="active" data-mode="cyoa">Compare two, pick one</button><button data-mode="evo">Evolve over epochs</button></div>
+  <div id="mode-cyoa">
+   <div class="toolbar"><button id="cyoa-new" class="primary">Generate two options</button><button id="cyoa-restart" class="ghost">Start again from the current design</button><span id="cyoa-round" class="muted"></span></div>
+   <div class="cyoa2">
+    <div class="sheet option" id="opt-A"><div class="sheet-bar"><h2>Option A</h2><span class="changes"></span></div><div class="opt-canvases"><canvas class="sec"></canvas><canvas class="st"></canvas></div><div class="perf muted">Press “Generate two options”.</div><div class="opt-actions"><button class="pick primary">Keep A</button><button class="load ghost">Open in Simulate</button></div></div>
+    <div class="sheet option" id="opt-B"><div class="sheet-bar"><h2>Option B</h2><span class="changes"></span></div><div class="opt-canvases"><canvas class="sec"></canvas><canvas class="st"></canvas></div><div class="perf muted"></div><div class="opt-actions"><button class="pick primary">Keep B</button><button class="load ghost">Open in Simulate</button></div></div>
    </div>
-   <div class="dpane" data-dpane="evo">
-    <div class="toolbar"><label class="field">Epochs <input id="evo-epochs" type="number" min="1" max="60" value="8"></label><label class="field">Variants per epoch <input id="evo-pop" type="number" min="2" max="8" value="4"></label><label class="field">Run each for <select id="evo-seconds"><option value="120" selected>120 s</option><option value="180">180 s</option><option value="300">300 s</option></select></label><button id="evo-run" class="primary">Evolve</button><button id="evo-load" class="ghost">Open best in the model</button><button id="evo-export" class="ghost">Export run (JSON)</button></div>
-    <p id="evo-status" class="note">Each epoch mutates the best environment, simulates every variant, and keeps whichever scores highest.</p>
-    <div class="evo"><div class="sheet"><canvas id="evo-chart" width="560" height="300"></canvas><ol id="evo-log" class="lineage"></ol></div><div class="sheet"><canvas id="evo-best" width="560" height="580"></canvas><p id="evo-best-desc" class="note"></p></div></div>
-   </div>
+   <div class="sheet"><h2>Your choices so far</h2><ol id="lineage" class="lineage"></ol></div>
+  </div>
+  <div id="mode-evo" hidden>
+   <div class="toolbar"><label class="field">Epochs <input id="evo-epochs" type="number" min="1" max="40" value="10"></label><label class="field">Variants per epoch <input id="evo-pop" type="number" min="2" max="12" value="6"></label><button id="evo-run" class="primary">▶ Evolve</button><button id="evo-open" class="ghost">Open best in Simulate</button><button id="evo-export" class="ghost">Export run (JSON)</button><button id="evo-keep" class="ghost">Add best to the gallery</button></div>
+   <div class="evo2"><div class="sheet"><h2>Score per epoch</h2><canvas id="evo-chart"></canvas><p class="note">Each variant is scored on two random seeds (two different streams of arrivals and robot tasks) and the scores are averaged. The best so far becomes the parent of the next epoch.</p></div>
+    <div class="sheet"><h2>Best so far</h2><div class="opt-canvases"><canvas id="evo-sec" class="sec"></canvas><canvas id="evo-st" class="st"></canvas></div><div id="evo-best" class="perf muted"></div></div></div>
+   <div class="sheet"><h2>Log</h2><ol id="evo-log" class="lineage"></ol></div>
   </div>
  </section>
 
- <!-- SITE & TIME: secondary function -->
- <section class="ws" id="ws-site" aria-label="Site and time">
-  <div class="ws-head"><h1>Real sun and weather at Avery Hall</h1><p>The building sits on the Avery Hall plot at Columbia (40.8083° N, 73.9613° W), turned 28.9° like the Manhattan grid. The 3D sun and shadows, the heat MOMO measures in each room and the glare regions follow the true solar position and hourly weather from Open-Meteo.</p></div>
-  <div class="toolbar"><label class="field">Site date and time <input id="rw-date" type="datetime-local"></label><label class="field">Clock speed <select id="rw-scale"><option value="1">Real time</option><option value="20" selected>20×</option><option value="60">60×</option><option value="240">240×</option></select></label><button id="rw-now" class="ghost">Jump to now</button><button id="rw-fetch" class="primary">Load weather for this date</button></div>
-  <div class="site"><div class="sheet"><div id="rw-readout" class="rw-readout"></div></div><div class="sheet"><canvas id="rw-chart" width="760" height="340"></canvas></div></div>
+ <!-- GALLERY -->
+ <section class="ws" id="ws-gallery" aria-label="Gallery of generated environments">
+  <div class="ws-head"><h1>Environments worth a look</h1><p>Designs found with the designer, each re-simulated here. The note under each one says what its agents do and why that is interesting for the building.</p></div>
+  <div id="gallery" class="gallery"></div>
+ </section>
+
+ <!-- FINDINGS -->
+ <section class="ws" id="ws-findings" aria-label="Findings">
+  <div class="ws-head"><h1>Simulation → design insight → design proposal</h1><p>Each chart comes from <code>node tower-experiments.mjs</code>: every configuration run on three seeds and averaged. Hover a mark for its numbers; open a data table under each chart.</p></div>
+  <div id="findings" class="findings"></div>
+ </section>
+
+ <!-- METHOD -->
+ <section class="ws" id="ws-method" aria-label="Method">
+  <div class="ws-head"><h1>Method</h1></div>
+  <div class="sheet prose method" id="method"></div>
  </section>
 </main>
 
-<!-- Inspector: the selected agent -->
-<aside class="inspector-panel" aria-label="Selected agent">
- <div class="agent-head"><label class="sr" for="agent-select">Agent</label><select id="agent-select"></select><span class="status-pill" id="run-status">Paused</span></div>
- <h2 id="agent-name" class="agent-name">MOMO</h2><span id="agent-kind" class="agent-kind">Service robot</span>
- <p id="agent-status" class="agent-status" role="status">Ready to explore.</p>
- <dl class="facts"><div><dt>Position</dt><dd id="position">–</dd></div><div><dt>Vision</dt><dd id="vision">–</dd></div><div><dt>Waste carried</dt><dd id="cargo">0 / 3</dd></div><div><dt>Landmarks reused</dt><dd id="reuse">0</dd></div><div><dt>Pose estimate</dt><dd id="estimate">–</dd></div><div><dt>Times MOMO yielded</dt><dd id="avoids">0</dd></div></dl>
-
- <details class="block" open><summary>Where it is, in six frames</summary><table id="frames" class="frames"></table></details>
- <details class="block" open><summary><span>How far to <span id="dist-target">its goal</span></span></summary><table id="dists" class="frames"></table></details>
- <details class="block" open><summary>How well everyone is doing</summary><div id="perf"></div></details>
- <details class="block" open><summary>To-do <span id="task-count" class="count">0</span></summary><div id="tasks"><p class="empty">Discovered tasks will appear here.</p></div><button id="patrol" class="ghost wide">Keep exploring</button></details>
- <details class="block"><summary>Give MOMO a task</summary><div class="task-buttons"><button data-task="trash">Collect litter</button><button data-task="surface">Clean spills</button><button data-task="tidy">Review moved furniture</button><button data-task="temperature">Check temperatures</button><button data-task="lights">Lights off in empty rooms</button><button data-task="dock">Return to dock</button></div><label class="check"><input type="checkbox" id="auto" checked> Find and handle tasks automatically</label></details>
- <details class="block"><summary>Change the building now</summary><p class="note">MOMO only notices a change once its sensors see it.</p><div class="task-buttons"><button data-inject="move">Move a chair</button><button data-inject="close-door">Close a door</button><button data-inject="open-doors">Open every door</button><button data-inject="trash">Drop litter</button><button data-inject="spill">Spill water (wet floor)</button><button data-inject="lights">Turn all lights on</button></div></details>
- <details class="block" open><summary>Activity</summary><div id="events" aria-live="off"></div></details>
- <details class="block"><summary>What is real and what is approximated</summary><div class="note prose"><p>Sensors are simulated by ray casting against the building's geometry with noise; MOMO never reads the floor plan. Mapping, frontier exploration and A* planning run on MOMO's own map. Pose is estimated from noisy odometry and scan matching, but the map uses the true pose (no loop closure). The object detector returns true categories once an object is in view and unoccluded; rooms, zones and relations are inferred. MOMO has no arm.</p><p><a href="SEMANTIC_MODEL.md" target="_blank" rel="noopener">Semantic model</a> · <a href="ARCHITECTURE.md" target="_blank" rel="noopener">Architecture notes</a></p></div></details>
+<aside class="inspector-panel" aria-label="Design and performance">
+ <details class="block" open><summary>Lift system</summary>
+  <div class="form">
+   <label>Start from <select id="f-preset"></select></label>
+   <label>Zone tops <input id="f-tops" title="Top floor of each zone, comma separated; the last must be 39"></label>
+   <label>Cars per zone <input id="f-cars" title="Cars in each zone, comma separated (1–8)"></label>
+   <label>Sky lobby <select id="f-sky"></select></label>
+   <label>Shuttle cars <input id="f-shuttle" type="number" min="0" max="8"></label>
+   <label>Robot service lifts <input id="f-service" type="number" min="0" max="3"></label>
+   <label>Robots share lifts <select id="f-policy"></select></label>
+   <label>Robots <input id="f-robots" type="number" min="0" max="80"></label>
+   <label>Traffic <select id="f-scenario"></select></label>
+   <label>Seed <input id="f-seed" type="number" min="1"></label>
+  </div>
+  <p id="f-error" class="note err"></p>
+  <button id="f-apply" class="primary wide">Apply and restart</button>
+ </details>
+ <details class="block" open><summary>How well it works</summary><div id="t-perf"></div></details>
+ <details class="block"><summary>What the score rewards</summary><div class="note prose" id="t-score-note"></div></details>
 </aside>
 </div>
-<script type="module" src="app.mjs?v=20261112v"></script>
+<script type="module" src="tower-app.mjs?v=20261201"></script>
 </body></html>

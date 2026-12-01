@@ -155,7 +155,7 @@ flowchart LR
 
 ## 9. Vertical-circulation layer (tower study, `tower-sim.mjs`)
 
-The tower study (`tower.html`, write-up in [TOWER.md](TOWER.md)) zooms out from rooms to the lift system of a 40-storey office. Its semantic model keeps the same building → floor hierarchy and adds the vertical-transport entities.
+The tower study (`index.html` (home page), write-up in [TOWER.md](TOWER.md)) zooms out from rooms to the lift system of a 40-storey office. Its semantic model keeps the same building → floor hierarchy and adds the vertical-transport entities.
 
 ```mermaid
 classDiagram

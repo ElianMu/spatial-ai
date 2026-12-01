@@ -13,7 +13,7 @@ async function video(name,fn){const b=await chromium.launch();const ctx=await b.
 (async()=>{
  // ---------- instruction manual ----------
  await video('instruction-manual.webm',async p=>{
-  await p.goto(`${BASE}/tower.html`);await wait(p,1500);
+  await p.goto(`${BASE}/index.html`);await wait(p,1500);
   await caption(p,'Hearth Tower · robot-aware vertical circulation. Open the URL: the Simulate workspace shows a 40-storey office in section.');await wait(p,4500);
   await caption(p,'The right panel holds the lift system: zones, cars per zone, sky lobby, shuttles, robot service lifts and how robots share lifts.');await wait(p,4500);
   await caption(p,'Press Start. Amber bars are people waiting, cars fill with their load, a teal outline means a robot is aboard.');await p.selectOption('#t-speed','60');await p.click('#t-start');await wait(p,7000);
@@ -34,7 +34,7 @@ async function video(name,fn){const b=await chromium.launch();const ctx=await b.
 
  // ---------- demo: an environment created from a series of simulations ----------
  await video('demo-evolution.webm',async p=>{
-  await p.goto(`${BASE}/tower.html`);await wait(p,1200);
+  await p.goto(`${BASE}/index.html`);await wait(p,1200);
   await caption(p,'Starting design: three zones of six cars, 20 robots sharing every car. Score about 27: people wait over 100 s at the peak.');await p.selectOption('#t-speed','120');await p.click('#t-start');await wait(p,7000);
   await caption(p,'Two manual rounds: compare two variants, keep one.');await p.click('[data-ws=designer]');await p.click('#cyoa-new');await wait(p,8000);
   await p.evaluate(()=>{const a=towerApp.cy.options;const s=o=>(o.perf??o.tower.performance()).score;document.querySelector(s(a[0])>=s(a[1])?'#opt-A .pick':'#opt-B .pick').click();});await wait(p,8000);
@@ -48,12 +48,12 @@ async function video(name,fn){const b=await chromium.launch();const ctx=await b.
  // ---------- screenshots ----------
  const b=await chromium.launch();const p=await b.newPage({viewport:VIEW,deviceScaleFactor:2});
  const shot=async(name,clip)=>{await p.screenshot({path:path.join(OUT,name),...(clip?{clip}:{})});console.log('png',name);};
- for(const [k,url]of [['baseline','zoned'],['proposal','sky']]){await p.goto(`${BASE}/tower.html`);await p.selectOption('#f-preset',url);if(k==='proposal'){await p.fill('#f-service','3');await p.selectOption('#f-policy','dedicated');}
+ for(const [k,url]of [['baseline','zoned'],['proposal','sky']]){await p.goto(`${BASE}/index.html`);await p.selectOption('#f-preset',url);if(k==='proposal'){await p.fill('#f-service','3');await p.selectOption('#f-policy','dedicated');}
   await p.click('#f-apply');await p.selectOption('#t-speed','120');await p.click('#t-start');await wait(p,9000);await shot(`simulate-${k}.png`);}
- await p.goto(`${BASE}/tower.html?ws=designer`);await wait(p,800);await p.click('#cyoa-new');await wait(p,9000);await shot('designer-compare.png');
+ await p.goto(`${BASE}/index.html?ws=designer`);await wait(p,800);await p.click('#cyoa-new');await wait(p,9000);await shot('designer-compare.png');
  await p.click('[data-mode=evo]');await p.fill('#evo-epochs','6');await p.fill('#evo-pop','6');await p.click('#evo-run');for(let i=0;i<60;i++){await wait(p,1000);if(await p.evaluate(()=>!towerApp.evo.running))break;}await shot('designer-evolve.png');
- await p.goto(`${BASE}/tower.html?ws=gallery`);await wait(p,5000);await shot('gallery.png');
- await p.goto(`${BASE}/tower.html?ws=findings`);await wait(p,2000);
+ await p.goto(`${BASE}/index.html?ws=gallery`);await wait(p,5000);await shot('gallery.png');
+ await p.goto(`${BASE}/index.html?ws=findings`);await wait(p,2000);
  const cards=await p.$$('.finding');for(let i=0;i<cards.length;i++){await cards[i].screenshot({path:path.join(OUT,`finding-${i+1}.png`)});console.log('png',`finding-${i+1}.png`);}
  // gallery cards: see tools/shoot-gallery.cjs
  await b.close();})();

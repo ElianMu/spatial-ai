@@ -35,9 +35,9 @@ Spatial AI, Columbia GSAPP Fall 2026 (A6596-1). Each row names the brief's requi
 | 3. Diagrams for each requirement | Mermaid diagrams in `SEMANTIC_MODEL.md` (§1–9); tower study figures in `media/tower/` (`finding-1…4.png`, `simulate-*.png`, `designer-*.png`) |
 | 4. Instruction-manual video | `media/tower/instruction-manual.mp4` (≈1:45, captions, no audio; re-record with `node tools/record-tower.cjs`); 3D model: follow `DEMO.md` |
 | 5. Demo video | `media/tower/demo-evolution.mp4`: two manual rounds, then a 10-epoch evolution creates a new lift system, which is opened and run |
-| 6. Interesting environments + agent behaviour | **Gallery** in `tower.html` (`tower-gallery.json`, images `media/tower/gallery-1…8.png`, each with why it is interesting). For the 3D model: use **Designer** → *Export run (JSON)* and screenshots of the best plans; `DEMO.md` lists what to show |
+| 6. Interesting environments + agent behaviour | **Gallery** in `index.html` (home page) (`tower-gallery.json`, images `media/tower/gallery-1…8.png`, each with why it is interesting). For the 3D model: use **Designer** → *Export run (JSON)* and screenshots of the best plans; `DEMO.md` lists what to show |
 
-## Direction B: robot-aware vertical circulation (`tower.html`)
+## Direction B: robot-aware vertical circulation (`index.html` (home page))
 
 The tower study answers the advisor's feedback with the same course requirements, at the scale of a 40-storey building. Write-up: [TOWER.md](TOWER.md).
 
