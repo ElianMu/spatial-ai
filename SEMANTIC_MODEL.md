@@ -1,5 +1,7 @@
 # Hearth Tower: semantic model
 
+Yizhang Mu & Haotian Xue · Spatial AI, Columbia GSAPP, Fall 2026 (A6596-1)
+
 **Spatial idea.** Twenty service robots work in a 40-storey office on the Avery Hall site in New York, alongside 3,900 people. A robot knows only the floor it works on. To deliver a parcel, restock a pantry or tidy a meeting room on another floor it has to find a lift lobby, choose a lift, ride (sometimes with a change at the sky lobby), and then find its way on a floor it may never have seen, scanning and mapping as it goes. As environment designer you ask: *which lifts, core and floor plans let robots and people share the building well?*
 
 This file is the semantic model the simulation is built from. Code references are in brackets. Everything here is one simulation (`index.html`); the earlier five-floor perception model is kept as an archive (`floors.html`, [archive/SEMANTIC_MODEL-5-floor.md](archive/SEMANTIC_MODEL-5-floor.md)).

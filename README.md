@@ -1,5 +1,7 @@
 # Hearth Tower: service robots in a 40-storey office
 
+Yizhang Mu & Haotian Xue · Spatial AI, Columbia GSAPP, Fall 2026 (A6596-1)
+
 One JavaScript + Three.js simulation of a **40-storey office on the Avery Hall site in New York**. 3,900 people and 20 service robots share its lifts. Every floor has a real plan, generated from the lift design: a core with a bay per lift bank, lift lobbies only where a bank stops, a ring corridor, desks, and meeting rooms, offices, a pantry and a print room on the façades.
 
 The robots know only the floor they work on. They scan with a simulated 2D lidar, build an occupancy map of every floor they visit, remember lift lobbies, room doors and the dock as landmarks, reuse what they learned on one floor on floors with the same core, and plan with A* on their own maps. To work on another floor they choose a lift bank (or a robot-only service lift), queue with people, ride, change at the sky lobby when needed, and find their way on arrival. The sun position and weather for the chosen date put glare inside the sunlit façades and keep people in at lunch.
