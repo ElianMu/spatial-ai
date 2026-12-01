@@ -1,4 +1,4 @@
-// Records the two course videos (silent, with on-screen captions) and the screenshots in media/tower/.
+// Records the two course videos (on-screen captions, no sound) and the screenshots in media/tower/. Add the voice afterwards with tools/narrate-videos.py.
 //   node server.cjs 8099 &   then   node tools/record-tower.cjs [http://127.0.0.1:8099]
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const BASE=process.argv[2]||'http://127.0.0.1:8099',OUT=path.join(__dirname,'..','media','tower');fs.mkdirSync(OUT,{recursive:true});
