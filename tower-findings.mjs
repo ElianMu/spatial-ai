@@ -14,7 +14,7 @@ const table=(head,rows)=>`<details class="tbl"><summary>Data table</summary><tab
 
 // F1: waiting time as robots are added, one line per sharing rule.
 function robotsChart(d){const pols=[['shared','Fully shared'],['people-first','People first'],['exclusive','Separate in time'],['offpeak','Off-peak only'],['dedicated +3 service','3 robot-only service lifts']];
- const w=720,h=340,m={l:46,r:150,t:26,b:38},{X,Y,s}=axes({w,h,m,x0:0,x1:40,y0:0,y1:280,xt:[0,10,20,30,40],yt:[0,40,80,120,160,200,240,280],xl:'Service robots in the tower',yl:'People: average wait for a car (s)'});
+ const w=720,h=340,m={l:46,r:190,t:26,b:38},{X,Y,s}=axes({w,h,m,x0:0,x1:40,y0:0,y1:280,xt:[0,10,20,30,40],yt:[0,40,80,120,160,200,240,280],xl:'Service robots in the tower',yl:'People: average wait for a car (s)'});
  let g=s;const ends=[];pols.forEach(([k,label],i)=>{const pts=d.robots.filter(r=>r.policy===k).sort((a,b)=>a.robots-b.robots),c=SERIES[i];
   g+=`<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>`${X(p.robots)},${Y(p.awt)}`).join(' ')}"/>`;
   for(const p of pts)g+=`<circle cx="${X(p.robots)}" cy="${Y(p.awt)}" r="4.5" fill="${c}" stroke="#F9FAF8" stroke-width="2"><title>${label}, ${p.robots} robots: people wait ${p.awt} s on average; robot trips ${p.robotTrip} s; ${p.sharedPct}% of people shared a car with a robot</title></circle>`;
