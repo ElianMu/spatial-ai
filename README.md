@@ -6,6 +6,11 @@ A JavaScript + Three.js simulation of a **five-storey, 48 × 30 m office buildin
 
 Ten staff members (two per floor) and an office dog share the building. Each agent keeps its own memory.
 
+## Two scales
+
+* **`index.html` — the five-floor model.** One robot, MOMO, learns a building with simulated sensors, including how to find and ride its lifts.
+* **`tower.html` — robot-aware vertical circulation.** Twenty robots and 3,900 people share the lifts of a 40-storey office. Compare lift zoning, sky lobbies, robot service lifts and sharing rules; breed new lift systems in the designer; see the findings and the design proposal. Write-up: [TOWER.md](TOWER.md).
+
 ## The building
 
 | | |
@@ -64,6 +69,8 @@ node simulation-test.mjs      # 10 original behaviour checks
 node interaction-test.mjs     # 3 original pedestrian / scan-view checks
 node acceptance-test.mjs      # workplace acceptance scenarios A–F and H
 node designer-test.mjs        # genome, regions, frames/distances, real sun, evaluation
+node tower-test.mjs           # vertical circulation: determinism, policies, space model
+node tower-experiments.mjs    # re-run the tower study (writes tower-results/)
 ```
 
 ## What is real and what is approximated
@@ -95,3 +102,5 @@ node designer-test.mjs        # genome, regions, frames/distances, real sun, eva
 | `scene.mjs`, `furniture.mjs`, `materials.mjs` | Observer rendering and view modes |
 | `robot-knowledge.mjs`, `robot-view.mjs` | Memory-only reconstruction |
 | `app.mjs`, `index.html`, `style.css` | Interface |
+| `tower-sim.mjs`, `tower-draw.mjs`, `tower-app.mjs`, `tower-findings.mjs`, `tower-worker.mjs`, `tower.html`, `tower.css` | Vertical-circulation study: simulation, drawings, designer, findings |
+| `tower-experiments.mjs`, `tower-results/`, `tower-gallery.json` | Study runs and gallery environments |

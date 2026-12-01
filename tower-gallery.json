@@ -1,0 +1,216 @@
+[
+ {
+  "name": "Baseline: three zones, everyone shares",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "shared",
+   "zoneTops": [
+    13,
+    26,
+    39
+   ],
+   "cars": [
+    6,
+    6,
+    6
+   ],
+   "name": "Baseline: three zones, everyone shares"
+  },
+  "why": "Eighteen cars in three zones, and 20 robots board any car with room. Robots take the space of four people each, so the peak queue at the lobby grows: averaged over three seeds, people wait 107 s instead of 61 s without robots, and 31% of them ride with a robot. In the space–time diagram the thick teal segments (a robot aboard) are everywhere, including the peak band."
+ },
+ {
+  "name": "One zone for 40 floors",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "shared",
+   "name": "One zone for 40 floors",
+   "zoneTops": [
+    39
+   ],
+   "cars": [
+    8
+   ]
+  },
+  "why": "Eight cars that stop anywhere from G to 39. Each round trip makes so many stops that the morning queue never clears (average wait about 680 s). The space–time diagram shows long saw-teeth that rarely return to the lobby; the section shows the amber queue at G growing. This is why tall buildings are zoned before anything else is designed."
+ },
+ {
+  "name": "Separate in time: the intuitive rule that backfires",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "exclusive",
+   "zoneTops": [
+    13,
+    26,
+    39
+   ],
+   "cars": [
+    6,
+    6,
+    6
+   ],
+   "name": "Separate in time"
+  },
+  "why": "\"Never put a robot and a person in the same car.\" A robot then waits for an empty car and rides alone, so a car that could carry 16 people carries one robot. People wait 159 s on average (three seeds), worse than sharing. The teal segments are lonely trips through the peak. Separation has to be spatial (own shafts), not a rule inside shared cars."
+ },
+ {
+  "name": "People first",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "people-first",
+   "zoneTops": [
+    13,
+    26,
+    39
+   ],
+   "cars": [
+    6,
+    6,
+    6
+   ],
+   "name": "People first"
+  },
+  "why": "Robots still share cars but only board after every waiting person is in. It costs no construction: people wait 73 s instead of 107 s, sharing drops from 31% to 10%, and robot trips stretch only from 157 s to 168 s. A good operating rule for an existing building that cannot add shafts."
+ },
+ {
+  "name": "Robots only off-peak",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "offpeak",
+   "zoneTops": [
+    13,
+    26,
+    39
+   ],
+   "cars": [
+    6,
+    6,
+    6
+   ],
+   "name": "Robots only off-peak"
+  },
+  "why": "Robots do not start lift trips between minutes 5 and 20. In the space–time diagram the teal disappears in the shaded peak band and returns after it. People are protected (69 s), but robot trips more than double (353 s): good for cleaning robots, bad for deliveries that cannot wait."
+ },
+ {
+  "name": "Proposal: sky lobby + robot service lifts",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 4,
+   "robotCars": 3,
+   "sky": 1,
+   "robotPolicy": "dedicated",
+   "name": "Proposal: sky lobby + robot service lifts",
+   "zoneTops": [
+    10,
+    19,
+    29,
+    39
+   ],
+   "cars": [
+    5,
+    5,
+    5,
+    5
+   ]
+  },
+  "why": "Express shuttles take people to a sky lobby at floor 20, where upper local lifts start; their shafts stack above the lower zones. Three full-height service lifts carry robots only. People wait 27 s, nobody shares a car with a robot, robots cross the tower without a transfer, and only 17 shafts reach the ground floor. In the section, people queue at S20 to change lifts; robots never do."
+ },
+ {
+  "name": "Evolved: five zones + service lifts",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 3,
+   "sky": -1,
+   "robotPolicy": "dedicated",
+   "name": "Evolved: five zones + service lifts",
+   "zoneTops": [
+    5,
+    10,
+    19,
+    29,
+    39
+   ],
+   "cars": [
+    3,
+    3,
+    5,
+    6,
+    7
+   ]
+  },
+  "why": "Twenty epochs of evolution starting from the proposal. It dropped the sky lobby and bought cars instead: five conventional zones (3+3+5+6+7 cars) plus three service lifts. People wait only 18 s, but 27 shafts run through the lower floors, usable area falls to 82.7% and lift cost rises to about $46M. The score rewards waiting time heavily; a developer who values rentable area would stop at the proposal."
+ },
+ {
+  "name": "Evolved from the baseline: people first, five zones",
+  "genome": {
+   "floors": 40,
+   "robots": 20,
+   "peoplePerFloor": 100,
+   "scenario": "morning",
+   "seed": 11,
+   "shuttleCars": 0,
+   "robotCars": 0,
+   "sky": -1,
+   "robotPolicy": "people-first",
+   "name": "Evolved from the baseline: people first, five zones",
+   "zoneTops": [
+    6,
+    14,
+    26,
+    33,
+    39
+   ],
+   "cars": [
+    3,
+    4,
+    8,
+    4,
+    4
+   ]
+  },
+  "why": "Twenty epochs from the shared baseline, without ever adding a service lift: evolution switched robots to people-first boarding and re-zoned the tower into five banks (3+4+8+4+4 cars). People wait 23 s with 23 shafts, 85% usable area and about $38M of lifts, the cheapest good design found, but 24% of people still ride with a robot. It is the answer for a client who accepts sharing."
+ }
+]

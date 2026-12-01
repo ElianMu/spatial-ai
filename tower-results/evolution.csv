@@ -1,0 +1,43 @@
+from,epoch,best,change
+baseline,0,27.27,start
+baseline,1,28.37,added a car in zone 2 (7 cars); added a car in zone 2 (8 cars)
+baseline,2,28.4,split zone 1 at floor 7
+baseline,3,38.73,robot policy: people first
+baseline,4,38.73,(no improvement)
+baseline,5,40.57,added a car in zone 2 (4 cars)
+baseline,6,40.57,(no improvement)
+baseline,7,40.57,(no improvement)
+baseline,8,40.57,(no improvement)
+baseline,9,40.57,(no improvement)
+baseline,10,40.57,(no improvement)
+baseline,11,40.57,(no improvement)
+baseline,12,40.57,(no improvement)
+baseline,13,53.83,added a car in zone 4 (7 cars)
+baseline,14,61.57,added a car in zone 4 (8 cars)
+baseline,15,63.47,moved the top of zone 2 to floor 14
+baseline,16,63.47,(no improvement)
+baseline,17,64.63,split zone 4 at floor 33
+baseline,18,66.4,moved the top of zone 1 to floor 6
+baseline,19,66.4,(no improvement)
+baseline,20,66.4,(no improvement)
+proposal,0,68.13,start
+proposal,1,68.13,(no improvement)
+proposal,2,68.13,(no improvement)
+proposal,3,68.13,(no improvement)
+proposal,4,68.13,(no improvement)
+proposal,5,68.13,(no improvement)
+proposal,6,68.13,(no improvement)
+proposal,7,68.13,(no improvement)
+proposal,8,68.13,(no improvement)
+proposal,9,68.13,(no improvement)
+proposal,10,68.13,(no improvement)
+proposal,11,68.37,removed the sky lobby; added a car in zone 1 (6 cars)
+proposal,12,68.37,(no improvement)
+proposal,13,70.93,added a car in zone 4 (6 cars)
+proposal,14,72.93,added a car in zone 3 (6 cars)
+proposal,15,72.93,(no improvement)
+proposal,16,72.93,(no improvement)
+proposal,17,73.03,split zone 1 at floor 5
+proposal,18,73.83,added a car in zone 5 (7 cars)
+proposal,19,73.83,(no improvement)
+proposal,20,73.83,(no improvement)
