@@ -33,6 +33,7 @@ Open http://127.0.0.1:8088/. Serve the page over HTTP rather than opening the fi
 node tower-test.mjs           # 32 checks: lifts, policies, space model, floor plans, robots, glare, speed
 node tower-experiments.mjs    # re-run the study on worker threads (writes tower-results/)
 node tools/record-tower.cjs   # re-record the instruction and demo videos (needs Playwright)
+python3 tools/narrate-videos.py manual|demo <dir> <voice.onnx>   # add the synthetic English voice
 node tools/shoot-gallery.cjs  # re-shoot the gallery images
 ```
 

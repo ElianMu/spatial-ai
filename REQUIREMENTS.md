@@ -33,7 +33,7 @@ Spatial AI, Columbia GSAPP Fall 2026 (A6596-1). One simulation answers every req
 | 1. URL to the simulation | GitHub Pages: `https://elianmu.github.io/spatial-ai/` |
 | 2. Semantic model markdown | [SEMANTIC_MODEL.md](SEMANTIC_MODEL.md) (Mermaid diagrams render on GitHub) |
 | 3. Diagrams for each requirement | SEMANTIC_MODEL.md §1–8; screenshots in `media/tower/` |
-| 4. Instruction video | `media/tower/instruction-manual.mp4` (re-record with `node tools/record-tower.cjs`) |
+| 4. Instruction video | `media/tower/instruction-manual.mp4`, narrated, 3:35 (re-record with `node tools/record-tower.cjs`) |
 | 5. Demo video | `media/tower/demo-evolution.mp4`: manual rounds, then an evolution creates a new environment, which is opened and run |
 | 6. Interesting environments + behaviour | **Gallery** (`tower-gallery.json`, images `media/tower/gallery-*.png`), each with why it is interesting |
 
