@@ -1,0 +1,57 @@
+// Findings workspace: charts drawn from tower-results/results.json (made by tower-experiments.mjs).
+// Simulation -> design insight -> design proposal, one chart per insight, each with a data table.
+const SERIES=['#257de0','#f47230','#00b894','#f2a600','#ee7fac']; // validated categorical order (see dataviz palette)
+const INK='#1F2427',MUTED='#7C868B',GRID='#E7EAE6';
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function axes({w,h,m,x0,x1,y0,y1,xt,yt,xl,yl}){const X=v=>m.l+(v-x0)/(x1-x0)*(w-m.l-m.r),Y=v=>h-m.b-(v-y0)/(y1-y0)*(h-m.t-m.b);let s='';
+ for(const v of yt)s+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${GRID}"/><text x="${m.l-6}" y="${Y(v)+3.5}" text-anchor="end" fill="${MUTED}" font-size="10.5">${v}</text>`;
+ for(const v of xt)s+=`<text x="${X(v)}" y="${h-m.b+15}" text-anchor="middle" fill="${MUTED}" font-size="10.5">${v}</text>`;
+ s+=`<line x1="${m.l}" x2="${w-m.r}" y1="${h-m.b}" y2="${h-m.b}" stroke="#B9C0BC"/>`;
+ s+=`<text x="${(m.l+w-m.r)/2}" y="${h-4}" text-anchor="middle" fill="${MUTED}" font-size="11">${xl}</text><text x="12" y="${m.t-8}" fill="${MUTED}" font-size="11">${yl}</text>`;return {X,Y,s};}
+const legend=items=>`<ul class="key">${items.map(([c,l])=>`<li><i style="background:${c}"></i>${esc(l)}</li>`).join('')}</ul>`;
+const table=(head,rows)=>`<details class="tbl"><summary>Data table</summary><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></details>`;
+
+// F1: waiting time as robots are added, one line per sharing rule.
+function robotsChart(d){const pols=[['shared','Fully shared'],['people-first','People first'],['exclusive','Separate in time'],['offpeak','Off-peak only'],['dedicated +3 service','3 robot-only service lifts']];
+ const w=720,h=340,m={l:46,r:150,t:26,b:38},{X,Y,s}=axes({w,h,m,x0:0,x1:40,y0:0,y1:280,xt:[0,10,20,30,40],yt:[0,40,80,120,160,200,240,280],xl:'Service robots in the tower',yl:'People: average wait for a car (s)'});
+ let g=s;const ends=[];pols.forEach(([k,label],i)=>{const pts=d.robots.filter(r=>r.policy===k).sort((a,b)=>a.robots-b.robots),c=SERIES[i];
+  g+=`<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>`${X(p.robots)},${Y(p.awt)}`).join(' ')}"/>`;
+  for(const p of pts)g+=`<circle cx="${X(p.robots)}" cy="${Y(p.awt)}" r="4.5" fill="${c}" stroke="#F9FAF8" stroke-width="2"><title>${label}, ${p.robots} robots: people wait ${p.awt} s on average; robot trips ${p.robotTrip} s; ${p.sharedPct}% of people shared a car with a robot</title></circle>`;
+  const L=pts.at(-1);ends.push({y:Y(L.awt)+4,t:`${label} · ${Math.round(L.awt)} s`});});
+ ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+13);
+ for(const e of ends)g+=`<text x="${X(40)+8}" y="${e.y}" fill="${INK}" font-size="11">${e.t}</text>`;
+ return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="People's waiting time against number of robots for five sharing rules">${g}</svg>`+legend(pols.map(([,l],i)=>[SERIES[i],l]))+
+  table(['Rule','Robots','People wait (s)','Robot trip (s)','People who shared a car (%)'],pols.flatMap(([k,l])=>d.robots.filter(r=>r.policy===k).map(r=>[l,r.robots,r.awt,r.robotTrip||'–',r.sharedPct])));}
+
+// F2: the core trade-off: waiting time against usable floor area, people only.
+function zoningChart(d){const schemes=[['3 zones','3 zones'],['4 zones','4 zones'],['sky lobby (4 zones)','Sky lobby, 4 zones']];
+ const pts=d.zoning.filter(r=>r.robots===0&&r.awt<=150),w=720,h=340,m={l:46,r:24,t:26,b:38},{X,Y,s}=axes({w,h,m,x0:81,x1:89,y0:0,y1:150,xt:[81,83,85,87,89],yt:[0,30,60,90,120,150],xl:'Usable office area (% of gross floor area above ground)',yl:'People: average wait for a car (s)'});
+ let g=s+`<rect x="${m.l}" y="${Y(30)}" width="${w-m.l-m.r}" height="${Y(0)-Y(30)}" fill="rgba(47,154,106,.07)"/><text x="${m.l+6}" y="${Y(0)-6}" fill="${MUTED}" font-size="10.5">good office service: under 30 s</text>`;
+ schemes.forEach(([k,label],i)=>{for(const p of pts.filter(r=>r.scheme===k))g+=`<circle cx="${X(p.efficiency)}" cy="${Y(p.awt)}" r="5" fill="${SERIES[i]}" stroke="#F9FAF8" stroke-width="2"><title>${label}: ${p.carsPerZone} cars per zone${p.shuttles?` + ${p.shuttles} shuttles`:''} = ${p.cars} cars, ${p.shafts} shafts at ground; ${p.efficiency}% usable; wait ${p.awt} s; ≈$${p.cost}M</title></circle>`;});
+ const best=k=>pts.filter(r=>r.scheme===k&&r.awt<=30).sort((a,b)=>b.efficiency-a.efficiency)[0];
+ for(const [k,label,dy]of [['3 zones','3 zones',-46],['sky lobby (4 zones)','Sky lobby',-112]]){const b=best(k);if(b){const x=X(b.efficiency),y=Y(b.awt);g+=`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${y+dy+4}" stroke="${MUTED}"/><text x="${x}" y="${y+dy}" text-anchor="middle" fill="${INK}" font-size="11">${label}: ${b.cars} cars, ${b.shafts} shafts at ground, ${b.efficiency}% usable</text>`;}}
+ return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Waiting time against usable area for each zoning scheme">${g}</svg>`+legend(schemes.map(([,l],i)=>[SERIES[i],l]))+
+  table(['Scheme','Cars per zone','Shuttles','Cars','Shafts at ground','Usable %','Wait (s)','Lift cost ≈$M'],d.zoning.filter(r=>r.robots===0).map(r=>[r.scheme,r.carsPerZone,r.shuttles||'–',r.cars,r.shafts,r.efficiency,r.awt,r.cost]));}
+
+// F3: with the same number of extra shafts, are they better used for people or for robots?
+function shaftsChart(d){const rows=d.equalShafts,w=720,h=320,m={l:46,r:24,t:26,b:38},{X,Y,s}=axes({w,h,m,x0:-.5,x1:6.5,y0:0,y1:120,xt:[0,1,2,3,4,5,6],yt:[0,30,60,90,120],xl:'Extra shafts added to the 3-zone, 18-car baseline (20 robots)',yl:'People: average wait for a car (s)'});
+ let g=s;const bw=18;for(const r of rows){const svc=!r.use.startsWith('passenger'),x=X(r.extraShafts)+(r.extraShafts===0?-bw/2:svc?2:-bw-2),c=svc?SERIES[2]:SERIES[0];
+  g+=`<path d="M${x},${Y(0)} V${Y(r.awt)+4} q0,-4 4,-4 h${bw-8} q4,0 4,4 V${Y(0)} Z" fill="${c}"><title>${r.extraShafts} extra: ${r.use}. People wait ${r.awt} s; robot trips ${r.robotTrip} s; ${r.sharedPct}% of people shared a car with a robot; ${r.efficiency}% usable</title></path>`;
+  if(r.extraShafts===3)g+=`<text x="${x+bw/2}" y="${Y(r.awt)-6}" text-anchor="middle" fill="${INK}" font-size="10.5">${Math.round(r.awt)}</text>`;}
+ return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Waiting time for extra passenger cars versus robot service lifts">${g}</svg>`+legend([[SERIES[0],'Extra passenger cars, robots share them'],[SERIES[2],'Robot-only service lifts first (up to 3), then passenger cars']])+
+  table(['Extra shafts','Used for','People wait (s)','Robot trip (s)','People who shared (%)','Usable %','Score'],rows.map(r=>[r.extraShafts,r.use,r.awt,r.robotTrip,r.sharedPct,r.efficiency,r.score]));}
+
+function proposalTable(d){const rows=d.multiFloor;return `<table class="cmp"><tr><th>Scheme (20 robots)</th><th>Score</th><th>People wait</th><th>Robot trip</th><th>Robot transfers</th><th>People sharing with robots</th><th>Shafts at ground</th><th>Usable area</th><th>Lifts ≈</th></tr>${rows.map(r=>`<tr${r.scheme.startsWith('sky lobby +')?' class="hl"':''}><td>${r.scheme}</td><td>${r.score}</td><td>${Math.round(r.awt)} s</td><td>${Math.round(r.robotTrip)} s</td><td>${r.transfers}</td><td>${Math.round(r.sharedPct)}%</td><td>${r.shafts}</td><td>${r.efficiency}%</td><td>$${r.cost}M</td></tr>`).join('')}</table>`;}
+
+export async function renderFindings(root){if(root.dataset.done)return;let d;try{d=await (await fetch('tower-results/results.json?v=20261201')).json();}catch{root.innerHTML='<p class="muted">Run <code>node tower-experiments.mjs</code> to produce the results.</p>';return;}
+ root.dataset.done=1;const ev=d.evolution;
+ root.innerHTML=`<div class="sheet finding"><p class="kicker">Simulation 1 · “What happens when you put a bunch of robots in a tall building?”</p><h2>Robots in shared lifts cost people time, and keeping them apart in time makes it worse</h2>
+ <p>Same building (3 zones × 6 cars), more robots. In shared cars, every robot adds about 2.6 s to the average person's wait. The intuitive fix, never letting people and robots ride together, is the worst: a robot then needs an empty car and the car carries one robot instead of a dozen people. Letting people board first keeps waits close to the robot-free building; holding robots back during the peak protects people but doubles robot trip times. Only robot-only service lifts remove the effect entirely.</p>${robotsChart(d)}</div>
+ <div class="sheet finding"><p class="kicker">Simulation 2 · lift zoning, core area and cost</p><h2>A sky lobby buys good service with fewer shafts at the base</h2>
+ <p>People only. Each dot is one lift system; the shaded band is the usual office target. A single zone, or two zones, never clear the morning queue in 40 storeys with up to 8 cars per zone (not shown: waits above 150 s). With zones, service improves but every car is a shaft through the lower floors. A sky lobby stacks the upper zones' shafts above the lower ones, so it reaches the target with more cars but far fewer shafts at ground level, slightly more usable area and a lower lift cost than four conventional zones, its closest rival.</p>${zoningChart(d)}</div>
+ <div class="sheet finding"><p class="kicker">Simulation 3 · where should the next shaft go?</p><h2>Three robot service lifts do as much for people as three more passenger cars, and remove all sharing</h2>
+ <p>Starting from 18 cars and 20 robots, extra shafts are spent either on passenger cars (robots keep sharing) or on robot-only service lifts. At three extra shafts the two choices give people similar waits (54 s vs 61 s), but only the service lifts take robots out of the passenger cars, and they make robot trips predictable.</p>${shaftsChart(d)}</div>
+ <div class="sheet finding"><p class="kicker">Design proposal</p><h2>Sky lobby + full-height robot service lifts</h2>
+ <p>People ride express shuttles to a sky lobby at floor 20 and change to local lifts; robots never enter a passenger car. They use three full-height service lifts in their own shafts, so a robot crosses the building in one ride with no transfer (the 5-floor 3D model shows what that one ride involves for MOMO: finding the lift lobby, waiting, and mapping the new floor). ${(()=>{const b=d.multiFloor[0],q=d.multiFloor[3];return `Compared with the 3-zone shared baseline, people wait ${Math.round(q.awt)} s instead of ${Math.round(b.awt)} s, nobody shares a car with a robot (was ${Math.round(b.sharedPct)}%), and the base of the core has ${q.shafts} shafts instead of ${b.shafts}. The price is ${q.cars-b.cars} more cars, ${(b.efficiency-q.efficiency).toFixed(1)} points less usable area (the service shafts and the half-floor sky lobby) and ≈$${(q.cost-b.cost).toFixed(1)}M more lift equipment.`;})()}</p>${proposalTable(d)}
+ <p>The evolution in the designer, started from this proposal, went further (score ${ev.fromProposal.best.score}: ${ev.fromProposal.best.description.zones}, ${ev.fromProposal.best.description.robots}) by buying ${ev.fromProposal.best.cars} cars and ${ev.fromProposal.best.shafts} shafts at ground, ${ev.fromProposal.best.efficiency}% usable area and ≈$${ev.fromProposal.best.cost}M of lifts for a ${Math.round(ev.fromProposal.best.awt)} s wait. Whether that is better depends on how a client values rentable area against waiting time: the score weights are the design brief.</p></div>`;}

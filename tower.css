@@ -1,0 +1,37 @@
+/* Vertical-circulation workspace: reuses style.css tokens and shell. */
+.scen{color:var(--chrome-muted);font-size:12px;font-stretch:92%;max-width:360px;line-height:1.3}
+.sim-grid{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.25fr);gap:14px}
+.section-sheet canvas{width:100%;height:calc(100vh - 230px);min-height:520px;display:block}
+.sim-right{display:flex;flex-direction:column;gap:14px;min-width:0}
+#c-st{width:100%;height:300px;display:block}
+#c-core{width:100%;height:330px;display:block}
+.core-sheet input[type=range]{width:180px}
+.form{display:grid;grid-template-columns:1fr;gap:7px;font-size:12px;color:var(--ink-2)}
+.form label{display:grid;grid-template-columns:132px 1fr;align-items:center;gap:8px}
+.form input,.form select{width:100%}
+.err{color:var(--red);min-height:1em}
+.kv{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 10px}
+.kv td{padding:3px 2px;border-bottom:1px solid var(--rule-2)}.kv td:first-child{color:var(--muted)}.kv td:last-child{text-align:right;font-weight:550}
+.cyoa2,.evo2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.option .changes{font-size:12px;color:var(--amber);font-weight:550}
+.opt-canvases{display:grid;grid-template-columns:150px 1fr;gap:10px}
+.opt-canvases .sec{width:100%;height:300px}.opt-canvases .st{width:100%;height:300px}
+.option .perf,#evo-best{font-size:12px;margin:10px 0;min-height:4.5em;color:var(--ink-2)}
+.opt-actions{display:flex;gap:8px}
+#evo-chart{width:100%;height:300px;display:block}
+.lineage{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--ink-2)}.lineage li{margin:3px 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.gcard h2{margin-bottom:4px}.gcard .why{font-size:12.5px;color:var(--ink-2);margin:4px 0 10px}
+.gcard .facts{font-size:11.5px;color:var(--muted);margin:8px 0}
+.gcard .opt-canvases .sec,.gcard .opt-canvases .st{height:230px}
+.method{max-width:880px;font-size:13px}.method h2{margin:18px 0 6px}.method table{border-collapse:collapse;font-size:12px}.method td,.method th{border-bottom:1px solid var(--rule-2);padding:4px 8px;text-align:left}
+@media(max-width:1060px){.sim-grid,.cyoa2,.evo2{grid-template-columns:1fr}.section-sheet canvas{height:70vh}.gallery{grid-template-columns:1fr}}
+@media(max-width:560px){.opt-canvases{grid-template-columns:110px 1fr}.form label{grid-template-columns:1fr}}
+
+.findings{display:flex;flex-direction:column;gap:14px;max-width:900px}
+.finding svg{width:100%;height:auto;display:block;font-family:var(--font)}
+.finding p{color:var(--ink-2);max-width:78ch}.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)!important;margin:0 0 4px;font-weight:600}
+.tbl summary{cursor:pointer;color:var(--teal);font-size:12px}.tbl table,.cmp{border-collapse:collapse;font-size:11.5px;margin:6px 0;width:100%}
+.tbl td,.tbl th,.cmp td,.cmp th{border-bottom:1px solid var(--rule-2);padding:3px 6px;text-align:left}.cmp tr.hl td{background:rgba(18,127,131,.08);font-weight:600}
+.finding .key i{border-radius:50%}
+.finding svg{stroke:none;fill:none}.finding svg text{stroke:none}

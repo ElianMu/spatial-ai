@@ -152,3 +152,43 @@ flowchart LR
 * **Weather**: hourly temperature, cloud cover and direct-normal and diffuse irradiance from Open-Meteo (forecast API for recent days, ERA5 archive for historic dates). Without a connection, a clear-sky model is used and labelled as such.
 * **Effects**: per-window solar gain sets room temperatures, which MOMO reads during temperature tasks and flags when warm. Low direct sun creates glare hindrance regions inside sunlit windows.
 * The same data is also served by an MCP server (`mcp/site-data-server.mjs`).
+
+## 9. Vertical-circulation layer (tower study, `tower-sim.mjs`)
+
+The tower study (`tower.html`, write-up in [TOWER.md](TOWER.md)) zooms out from rooms to the lift system of a 40-storey office. Its semantic model keeps the same building → floor hierarchy and adds the vertical-transport entities.
+
+```mermaid
+classDiagram
+  class Tower { floors = 40; plate 1600 m²; floor-to-floor 4.0 m }
+  class Floor { index; role: ground lobby | office | sky lobby; core m²; usable m² }
+  class Zone { bank of local lifts; lobby floor; served floors }
+  class Shuttle { express bank: ground ↔ sky lobby }
+  class ServiceLift { robot-only bank; every floor }
+  class Shaft { spans lowest..highest stop; 7.5 m² on every floor it passes }
+  class Car { position; direction; load / capacity; riders; assigned hall calls }
+  class HallCall { floor; direction; queue of waiting agents }
+  class Person { origin; destination; legs; wait; shared-with-robot }
+  class Robot { task floor; legs; memory of waits per bank }
+  Tower "1" *-- "40" Floor
+  Tower *-- Zone
+  Tower *-- Shuttle
+  Tower *-- ServiceLift
+  Zone "1" *-- "n" Car
+  Shuttle "1" *-- "n" Car
+  ServiceLift "1" *-- "n" Car
+  Car "1" -- "1" Shaft : runs in
+  Floor "1" -- "n" HallCall : has
+  HallCall --> Car : assigned to
+  Person --> HallCall : waits at
+  Robot --> HallCall : waits at
+  Car o-- Person : carries
+  Car o-- Robot : carries
+```
+
+**Relations:** a zone *serves* its floors and *starts at* its lobby (ground or sky lobby); a shaft *passes through* every floor between its lowest and highest stop (so upper zones above a sky lobby *stack on* lower zones' shafts); a trip is a list of *legs*, each *served by* one bank, and a *transfer* happens where two banks share a stop.
+
+**Locations:** floor index (topological), height in metres (metric), zone membership (which bank reaches it), and position in a car or in a queue. **Distances:** floors apart, metres of rise, ride time (rise ÷ rated speed + stops), number of legs (transfers), and expected waiting time (the robots' learned measure).
+
+**Agents and goals:** *people* reach their floor (measure: wait, journey); *robots* reach task floors (trip time, transfers); *cars* serve calls (load, stops). Robots start with no knowledge of how busy each bank is: they assume 15 s and update a running average after every ride, then pick the bank with the lowest remembered wait + ride time (landmark-like reuse of their own experience).
+
+**Environment:** abstract-metric (floors and shafts, not rooms), fully observable to the dispatcher but not to the robots' memory, multi-agent, dynamic, stochastic with a seed. **Hindrances** are queues, full cars and transfers; **affordances** are express shuttles, sky lobbies and dedicated service lifts. **Genome:** `zoneTops`, `cars`, `sky`, `shuttleCars`, `robotCars`, `robotPolicy` (the brief `floors`, `peoplePerFloor`, `robots`, `scenario` stays fixed). The designer uses the same choose-your-own-adventure and (1 + λ) evolution loop as above.
