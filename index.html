@@ -10,6 +10,10 @@
 
 <header class="topbar">
  <a class="brand" href="./" aria-label="Vertical circulation home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 28V4M16 28V4M22 28V4M6 11h20M6 20h20"/></svg><span><b>Hearth Tower</b><small>Robot-aware vertical circulation</small></span></a>
+ <nav class="model-switch" aria-label="Choose a model">
+  <a href="./" class="on" aria-current="page"><b>40-floor lift study</b><small>20 robots + 3,900 people share lifts</small></a>
+  <a href="floors.html"><b>5-floor perception model</b><small>MOMO scans, maps and remembers</small></a>
+ </nav>
  <div class="transport" role="group" aria-label="Simulation controls">
   <button id="t-start" class="play">Start</button>
   <button id="t-reset" class="ghost">Reset</button>
@@ -34,7 +38,8 @@
  <!-- SIMULATE -->
  <section class="ws active" id="ws-sim" aria-label="Simulate">
   <div class="ws-head"><h1>What happens when you put a lot of robots in a tall building?</h1>
-   <p>A 40-storey office: 100 people on every floor and 20 service robots share the lifts. Choose a lift system, press <b>Start</b>, and watch the queues (amber), the cars and the robots (teal) in 3D or in section, and every car's path over time.</p></div>
+   <p>A 40-storey office: 100 people on every floor and 20 service robots share the lifts. Choose a lift system, press <b>Start</b>, and watch the queues (amber), the cars and the robots (teal) in 3D or in section, and every car's path over time.</p>
+   <p class="model-hint">This is one of two linked models. MOMO’s perception, mapping, landmarks and the real Avery Hall site and weather are in the <a href="floors.html">5-floor perception model</a>; switch at the top at any time.</p></div>
   <div class="sim-grid">
    <div class="sheet section-sheet"><div class="sheet-bar"><div class="seg small" id="view-seg" role="tablist"><button data-view="3d" class="active">3D tower</button><button data-view="section">Section</button></div><span class="note" id="view-note">Drag to orbit, scroll to zoom. Shafts are coloured by zone and span only the floors they pass; the teal slab is the sky lobby. Amber: people waiting · teal cubes: robots · teal outline: robot aboard.</span></div><div id="v3d" class="v3d"></div><canvas id="c-section" hidden></canvas></div>
    <div class="sim-right">
@@ -104,5 +109,5 @@
  <details class="block"><summary>What the score rewards</summary><div class="note prose" id="t-score-note"></div></details>
 </aside>
 </div>
-<script type="module" src="tower-app.mjs?v=20261201"></script>
+<script type="module" src="tower-app.mjs?v=20261201b"></script>
 </body></html>

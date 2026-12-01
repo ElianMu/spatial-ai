@@ -38,3 +38,5 @@
 .v3d{width:100%;height:calc(100vh - 230px);min-height:520px;border-radius:4px;overflow:hidden;background:#F3F4F1}.v3d canvas{display:block;width:100%;height:100%}
 @media(max-width:1060px){.v3d{height:70vh}}
 .sim-grid.wide3d{grid-template-columns:minmax(360px,1.3fr) minmax(0,1fr)}
+.model-hint{margin-top:6px;font-size:13px;color:var(--muted,#5b6468)}.model-hint a{color:var(--teal);font-weight:600}
+.floor-tip{position:absolute;pointer-events:none;background:rgba(31,36,39,.92);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;z-index:5}

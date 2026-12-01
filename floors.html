@@ -11,6 +11,10 @@
 <!-- Title block: what this is, transport, floors, site clock, score -->
 <header class="topbar">
  <a class="brand" href="floors.html" aria-label="Hearth Tower home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 26V6M25 26V6M7 16h18M12 26v-5h8v5"/></svg><span><b>Hearth Tower</b><small>Avery Hall site, New York</small></span></a>
+ <nav class="model-switch" aria-label="Choose a model">
+  <a href="./"><b>40-floor lift study</b><small>20 robots + 3,900 people share lifts</small></a>
+  <a href="floors.html" class="on" aria-current="page"><b>5-floor perception model</b><small>MOMO scans, maps and remembers</small></a>
+ </nav>
  <div class="transport" role="group" aria-label="Simulation controls">
   <button id="start" class="play">Start</button>
   <button id="reset" class="ghost" title="Reset the simulation">Reset</button>
@@ -144,5 +148,5 @@
  <details class="block"><summary>What is real and what is approximated</summary><div class="note prose"><p>Sensors are simulated by ray casting against the building's geometry with noise; MOMO never reads the floor plan. Mapping, frontier exploration and A* planning run on MOMO's own map. Pose is estimated from noisy odometry and scan matching, but the map uses the true pose (no loop closure). The object detector returns true categories once an object is in view and unoccluded; rooms, zones and relations are inferred. MOMO has no arm.</p><p><a href="SEMANTIC_MODEL.md" target="_blank" rel="noopener">Semantic model</a> · <a href="ARCHITECTURE.md" target="_blank" rel="noopener">Architecture notes</a></p></div></details>
 </aside>
 </div>
-<script type="module" src="app.mjs?v=20261112v"></script>
+<script type="module" src="app.mjs?v=20261201"></script>
 </body></html>

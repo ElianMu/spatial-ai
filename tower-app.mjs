@@ -67,7 +67,7 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;state.frame++;
 let view3d=null,viewMode=params.get('view')==='section'?'section':'3d';
 const SECTION_NOTE='Amber bars: people waiting · teal dots: robots waiting / working · teal outline: robot aboard',V3D_NOTE=$('#view-note').textContent;
 async function setView(mode){viewMode=mode;$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
- if(mode==='3d'&&!view3d){try{const m=await import('./tower-3d.mjs?v=20261201');view3d=m.createTowerView($('#v3d'));view3d.build(state.genome);}
+ if(mode==='3d'&&!view3d){try{const m=await import('./tower-3d.mjs?v=20261201b');view3d=m.createTowerView($('#v3d'));view3d.build(state.genome);}
   catch(e){console.warn('3D view unavailable',e);$('#view-seg [data-view="3d"]').disabled=true;viewMode=mode='section';$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view==='section'));}}
  $('#v3d').hidden=mode!=='3d';$('.sim-grid').classList.toggle('wide3d',mode==='3d');$('#c-section').hidden=mode==='3d';$('#view-note').textContent=mode==='3d'?V3D_NOTE:SECTION_NOTE;renderSim(true);}
 $$('#view-seg button').forEach(b=>b.onclick=()=>setView(b.dataset.view));

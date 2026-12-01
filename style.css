@@ -213,3 +213,14 @@ table.frames td:first-child{color:var(--muted);width:38%;white-space:nowrap}
 .pbar{display:grid;grid-template-columns:150px 1fr 28px;align-items:center;gap:8px;font-size:11.5px;margin:3px 0}.pbar em{font-style:normal;color:var(--faint)}
 .pbar i{height:7px;background:var(--rule-2);border-radius:4px;overflow:hidden}.pbar b{display:block;height:100%;background:var(--teal);border-radius:4px}.pbar span:last-child{text-align:right;color:var(--ink)}
 .goalhead{font-size:12.5px;font-weight:650;margin:12px 0 2px;color:var(--ink)}
+
+/* switch between the two linked models, in both top bars */
+.model-switch{display:flex;gap:2px;background:#11161a;border:1px solid #3A4348;border-radius:8px;padding:3px;flex:none}
+.model-switch a{display:block;padding:5px 12px;border-radius:6px;color:var(--chrome-muted);text-decoration:none;line-height:1.15}
+.model-switch a b{display:block;font-size:13px;font-weight:600;color:var(--chrome-text)}
+.model-switch a small{display:block;font-size:11px}
+.model-switch a:hover{background:var(--chrome-2)}
+.model-switch a.on{background:var(--teal-2);color:#0f2a2b}
+.model-switch a.on b{color:#0b1f20}
+@media(max-width:1500px){.model-switch a small{display:none}}
+.from-tower{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:50;background:#1F2427;color:#E8ECEC;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25)}.from-tower a{color:#7FD3D5;margin-left:8px}

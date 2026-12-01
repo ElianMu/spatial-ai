@@ -44,7 +44,10 @@ export function createTowerView(container){
   const people=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.28,1.7,8),new THREE.MeshLambertMaterial({color:new THREE.Color(PEOPLE)}),N*MAXQ);
   const robots=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.9,.9),new THREE.MeshLambertMaterial({color:new THREE.Color(ROBOT)}),N*16);
   people.count=0;robots.count=0;building.add(people,robots);
-  state={genome,groups,shafts,people,robots,N,S,dummy:new THREE.Object3D()};
+  // floors G–L4 are the floors modelled in detail by the 5-floor perception model: outline them
+  const det=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PLATE+1.2,5*H,PLATE+1.2)),new THREE.LineDashedMaterial({color:0x127F83,dashSize:1.2,gapSize:.8}));det.computeLineDistances();det.position.y=5*H/2;building.add(det);
+  const hover=new THREE.Mesh(new THREE.BoxGeometry(PLATE+.6,H*.96,PLATE+.6),new THREE.MeshBasicMaterial({color:0x2BA9AC,transparent:true,opacity:.12,depthWrite:false}));hover.visible=false;building.add(hover);
+  state={genome,groups,shafts,people,robots,N,S,hover,dummy:new THREE.Object3D()};
   fit();}
  function fit(){if(!state)return;const hh=state.N*H/2+6,wh=30,t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(hh/t,wh/(t*camera.aspect))*1.05,dir=new THREE.Vector3(1,.32,1.15).normalize();
   controls.target.set(0,hh-4,0);camera.position.copy(dir.multiplyScalar(d)).add(controls.target);controls.update();}
@@ -57,6 +60,17 @@ export function createTowerView(container){
    for(let i=0;i<Math.min(8,Math.max(0,rf));i++){const a=(f*1.7+i*.9)%(Math.PI*2);dummy.position.set(Math.cos(a)*15,f*H+.65,Math.sin(a)*15);dummy.updateMatrix();robots.setMatrixAt(m++,dummy.matrix);}}
   people.count=n;robots.count=m;people.instanceMatrix.needsUpdate=true;robots.instanceMatrix.needsUpdate=true;}
 
+ // pick a floor: hover highlights it, a click (not a drag) opens it in the 5-floor perception model
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),tip=document.createElement('div');tip.className='floor-tip';tip.hidden=true;container.style.position='relative';container.appendChild(tip);
+ const pickFloor=e=>{if(!state)return -1;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const b=new THREE.Box3(new THREE.Vector3(-PLATE/2,0,-PLATE/2),new THREE.Vector3(PLATE/2,state.N*H,PLATE/2)),hit=ray.ray.intersectBox(b,new THREE.Vector3());if(!hit)return -1;return Math.max(0,Math.min(state.N-1,Math.floor(hit.y/H+.02)));};
+ const label=f=>f===0?'G':f===state.S?`S${f}`:`L${f}`;
+ renderer.domElement.addEventListener('pointermove',e=>{const f=pickFloor(e);if(f<0){state&&(state.hover.visible=false);tip.hidden=true;renderer.domElement.style.cursor='';return;}
+  state.hover.visible=true;state.hover.position.y=f*H+H/2;renderer.domElement.style.cursor='pointer';const r=container.getBoundingClientRect();tip.hidden=false;tip.style.left=(e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+10)+'px';
+  tip.textContent=f<5?`${label(f)} · click to see how MOMO scans and maps this floor`:`${label(f)} · typical office floor, click to open the detailed floor model`;});
+ renderer.domElement.addEventListener('pointerleave',()=>{if(state)state.hover.visible=false;tip.hidden=true;});
+ let down=null;renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const f=pickFloor(e);if(f<0)return;location.href=f<5?`floors.html?floor=${f}`:`floors.html?floor=2&from=${f}`;});
  function resize(){const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);const a=camera.aspect;camera.aspect=w/h;camera.updateProjectionMatrix();if(Math.abs(a-w/h)>.01)fit();}
  new ResizeObserver(resize).observe(container);resize();
  let raf=0;const tick=()=>{raf=requestAnimationFrame(tick);if(!container.offsetWidth)return;controls.update();renderer.render(scene,camera);};tick();
