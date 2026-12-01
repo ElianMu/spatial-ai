@@ -1,8 +1,8 @@
-# Hearth Tower — semantic model
+# Hearth Tower: semantic model
 
-**Spatial idea.** A service robot (MOMO) arrives in a five-storey office it has never seen. With only its own sensors it must build a map, recognise rooms and objects, find stairs and lifts, and look after the building. Staff and an office dog share the space, each with partial knowledge and their own goals. As environment designer, you ask: *which arrangement of circulation, floor conditions and services makes all of these agents perform best?*
+**Spatial idea.** Twenty service robots work in a 40-storey office on the Avery Hall site in New York, alongside 3,900 people. A robot knows only the floor it works on. To deliver a parcel, restock a pantry or tidy a meeting room on another floor it has to find a lift lobby, choose a lift, ride (sometimes with a change at the sky lobby), and then find its way on a floor it may never have seen, scanning and mapping as it goes. As environment designer you ask: *which lifts, core and floor plans let robots and people share the building well?*
 
-This file is the semantic model the simulation is built from. Code references are in brackets.
+This file is the semantic model the simulation is built from. Code references are in brackets. Everything here is one simulation (`index.html`); the earlier five-floor perception model is kept as an archive (`floors.html`, [archive/SEMANTIC_MODEL-5-floor.md](archive/SEMANTIC_MODEL-5-floor.md)).
 
 ---
 
@@ -11,184 +11,159 @@ This file is the semantic model the simulation is built from. Code references ar
 ```mermaid
 classDiagram
   direction LR
-  Building "1" --> "5" Floor
-  Floor "1" --> "*" Room
-  Floor "1" --> "*" Region : hindrance / affordance
-  Room "1" --> "*" Zone : functional zone
-  Zone "1" --> "*" Furniture
-  Furniture "1" --> "*" Object : supports
-  Object "1" --> "*" Part : drawer, handle, hinge
-  Room "*" -- "*" Door : connected_to
-  Floor "*" -- "*" VerticalLink : stair / lift
-  Agent <|-- Robot
+  Tower "1" *-- "40" Floor
+  Tower "1" *-- "1..6" LiftBank
+  LiftBank "1" *-- "n" Car
+  Car "1" -- "1" Shaft : runs in
+  Floor "1" *-- "1" FloorPlan
+  FloorPlan "1" *-- "1" Core
+  Core "1" *-- "n" LiftLobby : one per bank that stops here
+  Core "1" *-- "n" Shaft : one per car that passes
+  FloorPlan "1" *-- "n" Room
+  FloorPlan "1" *-- "n" DeskCluster
+  Room "1" -- "1" Door
+  Floor "1" -- "n" HallCall
   Agent <|-- Person
-  Agent <|-- Dog
-  Agent --> "1" Memory
-  Memory --> "*" Landmark
-  Agent --> "0..1" Goal
-  Environment --> "1" Building
-  Environment --> "1" Genome
-  Environment --> "1" SiteConditions
-  class Building{48 × 30 m footprint; 5 floors; 3.6 m floor-to-floor; site = Avery Hall NYC}
-  class Room{id; type; name; bounds; light; temperature}
-  class Region{kind; type: hindrance|affordance; speed ×; energy ×; sensing ×; reveal}
-  class VerticalLink{id; kind: stair|lift; floors served; landing cell; open}
-  class Agent{position; heading; field of view; range; memory; landmarks; goal; path}
-  class Genome{links; closedDoors; regions; dock; bin; staff; seed}
-  class SiteConditions{clock; sun azimuth/elevation; temperature; cloud; DNI/DHI}
+  Agent <|-- Robot
+  Agent <|-- Car
+  Robot "1" *-- "n" FloorMap : one per floor it has seen
+  Robot "1" *-- "n" Landmark
+  Robot "1" --> "0..1" Task
+  Environment --> Tower
+  Environment --> Genome
+  Environment --> SiteConditions
+  class Tower{40 floors; 40 × 40 m plate; 4.0 m floor to floor; Avery Hall, grid 28.9°}
+  class LiftBank{kind: local | shuttle | service; lobby floor; served floors; cars; speed}
+  class Car{position; direction; load / capacity; riders; assigned calls}
+  class FloorPlan{0.5 m grid 80 × 80; cell contents; zones; rooms; lobbies; doors}
+  class LiftLobby{bank; mouth on the ring corridor; depth (gene)}
+  class Room{kind: meeting | office | quiet | pantry | print; door open / closed}
+  class FloorMap{unknown / free / occupied per cell}
+  class Landmark{lift lobby by bank | room door by name | dock; assumed or seen}
+  class Genome{zoneTops; cars; sky; shuttleCars; robotCars; robotPolicy; lobbyDepth; serviceLobby; fitout; robotMaps}
+  class SiteConditions{clock; sun azimuth / elevation; DNI; temperature; precipitation}
 ```
 
 | Entity | Key attributes | Source |
 | --- | --- | --- |
-| Building / Floor | 48 × 30 m, 5 floors (L1–L5), racetrack plan: north and south corridors linked by four cross passages, a central lift core | `building.mjs` |
-| Room (70) | `type` ∈ {workspace, meeting, pantry, print, reception, lounge, office, server, restroom, wellness}, interior bounds, door positions, light state, temperature | `building.mjs` `PROGRAMME` |
-| Corridor / passage (30) | Type `corridor`; the circulation network | `building.mjs` |
-| Door (86) | Position, swing, open / closed, the two spaces it connects | `world.mjs` |
-| Window (127) | Façade side, sill, head, width (used for solar gain and glare) | `building.mjs` |
-| Furniture / object (≈1,900) | Category, size, colliders, mobility (fixed / heavy / movable), affordances, parts with joints and grasp points | `catalog.mjs` |
-| Vertical link (5) | West stair L1–L5, East stair L1–L5, Feature stair L1–L3, Lift 1, Lift 2 (all floors) | `building.mjs` `LINKS` |
-| Region | Hindrance or affordance painted on the floor (see §5) | `env.mjs` `ZONE_KINDS` |
-| Agent | Robot (1), people (4–16), dog (1) | `simulation.mjs` |
-| Genome | The designer's controllable parameters (see §7) | `env.mjs` |
-| Site conditions | True sun position and weather at a site clock | `realworld.mjs` |
+| Tower | 40 floors (G + L1–L39), 40 × 40 m plates, 4.0 m floor to floor, 100 people per office floor, 20 robots | `tower-sim.mjs` `SPEC` |
+| Lift bank | Local zone (serves its band from the ground or sky lobby), express shuttle (G ↔ sky lobby), robot service lift (every floor). local cars hold 16 people, shuttles 21, service lifts 8 people-equivalents; a robot takes the space of 4 people | `deriveGroups()` |
+| Car | Position, direction, load, riders, hall calls it collects (collective control) | `Tower` |
+| Shaft | One per car; spans the bank's lowest to highest stop; 2.6 × 2.9 m of floor on every floor it passes | `coreLayout()` |
+| Floor plan | 80 × 80 cells of 0.5 m: wall, shaft, core, desk, closed door, free; zones office / corridor / lift lobby / room / core / reclaimed / hall / dock | `floorPlan()` |
+| Core | A bay per lift bank, cars facing across a cul-de-sac lift lobby; banks serving different heights stack in one bay; stairs and risers in the end block and spine; a ring corridor around | `coreLayout()` |
+| Lift lobby | Open only on floors where its bank stops; elsewhere closed off (shafts pass through) | `floorPlan()` |
+| Room / door | Meeting rooms, offices, quiet rooms, a pantry and a print room on the north and south façades; some meeting rooms are closed | `floorPlan()` |
+| Ground floor / sky lobby | Entrance hall and the robots' charging dock / hall with a café | `floorPlan()` |
+| Site conditions | Sun position and irradiance for the simulated date and time (clear-sky model, or Open-Meteo measured data) | `realworld.mjs` |
 
-## 2. Relations (scene graph)
-
-`Building → Floor → Room → Zone → Furniture → Object → Part`, with edges `inside / contains`, `on_top_of`, `next_to` (gap < 0.45 m), `connected_to` (room ↔ door ↔ room), `accessible_from`, `behind` (seen from the door), `obstructed_by` (closed door, blocked interaction face), `part_of`. MOMO builds its own belief graph from observations; the ground-truth graph is only used for scoring (`semantics.mjs`).
-
-## 3. Notions of location (frames of reference)
-
-Every occupant has a location in each of these frames (shown live in the agent card, `metrics.mjs` `frames()`):
-
-| Frame | Coordinates | Used by |
-| --- | --- | --- |
-| **World (metric)** | (x, y, z) metres; x east, z south, y = floor × 3.6 m | Physics, sensing, rendering |
-| **Grid** | (i, j, floor), 1 m cells | Every planner (A*), agent memories |
-| **Topological** | Floor › room / corridor | Scene graph, room recognition, staff destinations |
-| **Landmark-relative** | Δ from MOMO's dock (dx, dy, dz) | MOMO's landmark memory |
-| **Belief** | MOMO's estimated pose (odometry + scan matching) | The robot's own map |
-| **Geographic** | Latitude, longitude, elevation (WGS84) | The real site; the building is rotated 28.9° like the Manhattan grid |
-
-## 4. Notions of distance (metrics)
-
-`metrics.mjs` `distances()`; shown live for the selected agent → its goal (or the dock):
-
-| Metric | Definition | Unit |
-| --- | --- | --- |
-| **Euclidean 3D** | ‖p − q‖ with Δy = Δfloor × 3.6 m; ignores walls | m |
-| **Grid (Manhattan)** | \|Δi\| + \|Δj\| on the 1 m grid, plus the number of floors apart | cells + floors |
-| **Geodesic** | Length of the shortest walkable path through doors, stairs and lifts (A* on the true geometry) | m |
-| **Travel time** | Time along that path at walking speed × region speed, plus stair climbing (1.25 m/s along the flight) and lift rides (1.6 m/s + 8 s wait) | s |
-| **Topological** | Rooms entered + floors changed along the path | hops |
-
-Planners also use a **cost metric**: 1 per cell × 1 / (region speed) for regions the agent has seen; 14 per stair flight; 8 + 3 × floors per lift ride.
-
-## 5. Obstacles, hindrances and affordances
-
-| Kind | Type | Effect on performance | Where it comes from |
-| --- | --- | --- | --- |
-| Walls, furniture, closed doors | Obstacle | Cannot be traversed (colliders, ray casts) | Building + genome `closedDoors` |
-| Out-of-service stair / lift | Obstacle | Removes a vertical link | Genome `links` |
-| Wet floor | Hindrance | Speed × 0.45, robot energy × 2.2 | Genome; also random spills (150 s) |
-| Crowded zone | Hindrance | Speed × 0.55, energy × 1.4 | Genome |
-| Works area | Hindrance | Speed × 0.35, energy × 1.8 | Genome |
-| Sun glare | Hindrance | Speed × 0.8, robot camera range × 0.55 | **Real sun + weather**, recomputed every 10 site-minutes |
-| Fast lane | Affordance | Speed × 1.55, energy × 0.7 | Genome |
-| Charging strip | Affordance | Robot battery recharges while driving over it | Genome |
-| Wayfinding sign | Affordance | Reading it adds every stair and lift on that floor to the agent's landmarks | Genome (one per lift lobby by default) |
-
-Agents only plan around regions they have *seen* (memory cells are tagged with the region kind).
-
-## 6. Spatial agents
-
-| | MOMO (robot) | Staff (people) | Biscuit (dog) |
-| --- | --- | --- | --- |
-| Knowledge at start | Only its dock | Nothing | Nothing |
-| Sensing (partial observability) | 360° LiDAR 12 m + 105° RGB-D 6.5 m, ray-cast with occlusion; detections need line of sight | 115° cone, 5 m, walls occlude | 130° cone, 4 m |
-| Scanning | Turns on the spot after each goal (3.2 s) and on arrival at a new floor | Looks around while staying in a room | Same |
-| Spatial memory | 0.25 m occupancy map, 1 m navigation memory, semantic belief, landmarks (dock, hubs, recycling, stair landings, lift lobbies) | 1 m cell memory, landmarks (rooms, hubs, landings) | Same as staff |
-| Landmark reuse | Returns to remembered hubs, dock and recycling; counts reuses | Revisits remembered rooms | Revisits resting spots |
-| Goal | Discover and complete facility tasks (litter, spills, temperature, lights, recycling, recharging) | Reach destinations (rooms they know) | Find a resting spot |
-| Performance | Tasks per minute, mean task latency, coverage, energy per task, time in hindrances | Trip efficiency = ideal time ÷ actual time, failed trips, yields per minute | Trip efficiency |
-| Planning ahead | A* on its own map with a footprint sweep, region costs and known links; frontier exploration; recovery | A* on its own memory with known links and region costs | Same |
-
-## 7. Environment and its generation
-
-| Characteristic | Choice in this model |
-| --- | --- |
-| Physical or abstract | **Physical** (metric 3D building) |
-| Observability | **Partial** (finite cones, occlusion, unknown floors) |
-| Agents | **Multi-agent** (1 robot + 4–16 people + 1 dog; one person per stair flight, one rider per lift) |
-| Static or dynamic | **Dynamic**: doors open and close, furniture moves, litter appears, spills come and go, the sun moves |
-| Deterministic or not | **Stochastic but seeded**: random events (litter, spills) come from the genome's seed, so a run is reproducible and two genomes are compared under the same conditions |
-
-**Genome** (`env.mjs`): `links` (which stairs and lifts are in service), `closedDoors`, `zones` (regions), `dock`, `bin`, `staff`, `seed`. A **mutation** applies 1–3 design moves: close or reopen a link (one full-height stair always stays open), add, remove or move a region, open or close a door, move the dock or the recycling station, or change staff by ±2.
-
-**Environment score** (0–100, `Simulation.performance()`):
-`30 % robot throughput + 15 % exploration + 35 % staff flow (trip efficiency × success) + 10 % energy + 10 % calm (few yields)`.
+## 2. Relations
 
 ```mermaid
 flowchart LR
-  A[Parent genome] --> B[Mutate ×λ]
-  B --> C[Simulate each headlessly<br/>Web Workers]
-  C --> D[Aggregate agent performance<br/>= environment score]
-  D --> E{Better than best?}
-  E -- yes --> F[Keep as new best]
-  E -- no --> G[Keep previous best]
-  F --> H{More epochs?}
-  G --> H
-  H -- yes --> B
-  H -- no --> I[Load best into the 3D view]
+  B[Lift bank] -- serves --> F[Floor]
+  B -- starts at --> LF[Lobby floor: G or sky lobby]
+  S[Shaft] -- passes through --> F
+  S -- stacks above --> S2[Shaft of a lower zone]
+  L[Lift lobby] -- opens onto --> C[Ring corridor]
+  C -- leads to --> D[Door] -- of --> R[Room]
+  C -- leads to --> O[Open office / desks]
+  T[Trip] -- is a list of --> LEG[Legs]
+  LEG -- served by --> B
+  LEG -- transfer where two banks share a stop --> LEG
+  F1[Floor] -- same core signature --> F2[Floor]
 ```
 
-* **Manual** (choose your own adventure): two mutations run side by side; you pick one, and two new mutations are bred from your pick; the lineage is listed.
-* **Automated**: a (1 + λ) evolution strategy over *N* epochs; the chart plots the best and mean scores per epoch.
+A floor's **core signature** is the set of banks that pass through it and stop at it. Floors with the same signature have the same core, so a robot can transfer what it learned on one to the other ("typical floor"). With `fitout: 'repeated'`, they also have the same desks and rooms.
 
-## 8. Real-world data (3D + time)
+## 3. Notions of location (frames of reference)
 
-* **Place**: Avery Hall, Columbia University (40.8083° N, 73.9613° W, about 35 m above sea level). The plan is rotated 28.9° from true north, like the Manhattan street grid.
-* **Time**: a site clock (any date and time, real time or accelerated).
-* **Sun**: solar azimuth and elevation from astronomical formulas (declination, hour angle) give a 3D vector that places the 3D sun and its shadows.
-* **Weather**: hourly temperature, cloud cover and direct-normal and diffuse irradiance from Open-Meteo (forecast API for recent days, ERA5 archive for historic dates). Without a connection, a clear-sky model is used and labelled as such.
-* **Effects**: per-window solar gain sets room temperatures, which MOMO reads during temperature tasks and flags when warm. Low direct sun creates glare hindrance regions inside sunlit windows.
-* The same data is also served by an MCP server (`mcp/site-data-server.mjs`).
+Each robot's location in six frames (`FloorLayer.frames()`, shown on the robot card in **Simulate**):
 
-## 9. Vertical-circulation layer (tower study, `tower-sim.mjs`)
+| Frame | Example | Used for |
+| --- | --- | --- |
+| World (metric 3D) | x 23.4, z 11.0 m · height 48 m | Physics, 3D view |
+| Grid | cell (46, 22) on L12 | Occupancy map, A* |
+| Tower | floor 12 of 39 · Zone 1 | Which lift banks reach it |
+| Topological | L12 · lift lobby, Zone 1 / in a car of Shuttle | Task state, wayfinding |
+| Landmark-relative | 3.2, −1.5 m from the Zone 1 lobby (assumed) | Typical-floor reuse |
+| Geographic | 40.80834°, −73.96118° · 71 m a.s.l. | Sun, glare, real site |
 
-The tower study (`index.html` (home page), write-up in [TOWER.md](TOWER.md)) zooms out from rooms to the lift system of a 40-storey office. Its semantic model keeps the same building → floor hierarchy and adds the vertical-transport entities.
+People are located by floor, queue and car; cars by height and direction.
+
+## 4. Notions of distance (metrics)
+
+`FloorLayer.distances()` measures a robot's distance to its goal in five ways, each with its own metric:
+
+| Distance | Metric |
+| --- | --- |
+| Euclidean | metres, straight line through floors |
+| Grid | cells (Manhattan) + floors |
+| Geodesic | metres walkable on the robot's own map (A*) |
+| Travel time | seconds: walk + ride + the lift waits it remembers |
+| Topological | number of lift rides (legs) and floors |
+
+The lift dispatcher uses floors apart and estimated time of arrival; the score uses seconds of waiting and journey.
+
+## 5. Obstacles, hindrances and affordances
+
+| Kind | Element | Effect |
+| --- | --- | --- |
+| Obstacle | Walls, shafts, core, desks, closed meeting-room doors | Not passable; a closed door fails a room task |
+| Obstacle | Another robot ahead | Replan around it after 1.5 s; squeeze past after 6 s |
+| Hindrance | People waiting in a lift lobby (2 per m², overflowing into the corridor) | Robots move at 35% speed; seconds counted as encounters |
+| Hindrance | Glare inside a sunlit façade (low, strong sun) | Lidar range 8 → 5 m, speed × 0.7 |
+| Hindrance | Full cars, queues, transfers at the sky lobby | Waiting time |
+| Affordance | Express shuttles and a sky lobby | Fewer stops; upper shafts stack above lower ones |
+| Affordance | Robot service lifts (own side of the core or beside the passenger lobbies) | Robots leave passenger cars; one ride to any floor |
+| Affordance | Repeated typical floor, a building map given to robots | Robots reuse memory or skip exploring |
+| Affordance | The charging dock on G | Task and recharge point |
+
+## 6. Spatial agents
 
 ```mermaid
-classDiagram
-  class Tower { floors = 40; plate 1600 m²; floor-to-floor 4.0 m }
-  class Floor { index; role: ground lobby | office | sky lobby; core m²; usable m² }
-  class Zone { bank of local lifts; lobby floor; served floors }
-  class Shuttle { express bank: ground ↔ sky lobby }
-  class ServiceLift { robot-only bank; every floor }
-  class Shaft { spans lowest..highest stop; 7.5 m² on every floor it passes }
-  class Car { position; direction; load / capacity; riders; assigned hall calls }
-  class HallCall { floor; direction; queue of waiting agents }
-  class Person { origin; destination; legs; wait; shared-with-robot }
-  class Robot { task floor; legs; memory of waits per bank }
-  Tower "1" *-- "40" Floor
-  Tower *-- Zone
-  Tower *-- Shuttle
-  Tower *-- ServiceLift
-  Zone "1" *-- "n" Car
-  Shuttle "1" *-- "n" Car
-  ServiceLift "1" *-- "n" Car
-  Car "1" -- "1" Shaft : runs in
-  Floor "1" -- "n" HallCall : has
-  HallCall --> Car : assigned to
-  Person --> HallCall : waits at
-  Robot --> HallCall : waits at
-  Car o-- Person : carries
-  Car o-- Robot : carries
+stateDiagram-v2
+  [*] --> working
+  working --> toTask: task on this floor
+  working --> toLift: task on another floor
+  toLift --> lobby: reached the lift lobby (found it on its map, assumed it, or explored)
+  lobby --> waiting: hall call placed
+  waiting --> riding: car arrives with room
+  riding --> transfer: change at the sky lobby
+  transfer --> waiting
+  riding --> toTask: alight on the task floor
+  toTask --> working: task done (or failed: door closed, no path)
 ```
 
-**Relations:** a zone *serves* its floors and *starts at* its lobby (ground or sky lobby); a shaft *passes through* every floor between its lowest and highest stop (so upper zones above a sky lobby *stack on* lower zones' shafts); a trip is a list of *legs*, each *served by* one bank, and a *transfer* happens where two banks share a stop.
+| Agent | Knows at start | Senses | Goal | Measure |
+| --- | --- | --- | --- | --- |
+| Robot (20) | Its own floor (unless the building gives it more, gene `robotMaps`) | 2D lidar, 72 rays, 8 m (5 m in glare); sees lift lobbies and doors | Tasks: deliveries, pantry and print restocking, tidying rooms, recharging | Trip time door to door, walking distance, lift wait, transfers, tasks failed |
+| Person (3,900) | Their floor and the lift banks | — | Reach their floor | Wait, journey, share of rides with a robot |
+| Car (12–30) | Hall and car calls | Load | Serve calls | Load, stops |
 
-**Locations:** floor index (topological), height in metres (metric), zone membership (which bank reaches it), and position in a car or in a queue. **Distances:** floors apart, metres of rise, ride time (rise ÷ rated speed + stops), number of legs (transfers), and expected waiting time (the robots' learned measure).
+**Memory.** A robot keeps an occupancy map per floor (unknown / free / occupied), landmarks (lift lobbies by bank, room doors by name, the dock), and a running wait estimate per lift bank (starting at 15 s). On a new floor whose core signature matches a floor it knows, it copies the core and assumes the lobbies are where they were (marked *assumed* until seen); with a repeated fit-out it also copies desks and rooms.
 
-**Agents and goals:** *people* reach their floor (measure: wait, journey); *robots* reach task floors (trip time, transfers); *cars* serve calls (load, stops). Robots start with no knowledge of how busy each bank is: they assume 15 s and update a running average after every ride, then pick the bank with the lowest remembered wait + ride time (landmark-like reuse of their own experience).
+**Planning.** A* on the robot's own map, 8-connected, no corner cutting. Unknown cells are optimistic; crowds and glare cost more; other robots are avoided after a block. Replanning every 20 s or when a new obstacle appears on the path. Frontier exploration when the goal (a room it has not seen, a lobby it does not know) is not yet on its map. Before a trip it compares routes (each passenger bank, or the service lift) by walking distance on its map + ride time + remembered waits.
 
-**Environment:** abstract-metric (floors and shafts, not rooms), fully observable to the dispatcher but not to the robots' memory, multi-agent, dynamic, stochastic with a seed. **Hindrances** are queues, full cars and transfers; **affordances** are express shuttles, sky lobbies and dedicated service lifts. **Genome:** `zoneTops`, `cars`, `sky`, `shuttleCars`, `robotCars`, `robotPolicy` (the brief `floors`, `peoplePerFloor`, `robots`, `scenario` stays fixed). The designer uses the same choose-your-own-adventure and (1 + λ) evolution loop as above.
+## 7. Environment and its generation
+
+Physical (metric plans, shafts, cars, sun), partially observable (robots see 8 m and remember), multi-agent (people, robots, cars), dynamic (queues, crowds, glare, closed doors), stochastic with a seed (reproducible).
+
+**Genome** (`tower-sim.mjs`, `presets()`): `zoneTops`, `cars` (per zone), `sky` (which zone boundary becomes a sky lobby), `shuttleCars`, `robotCars`, `robotPolicy` (shared / people first / separate in time / off-peak / dedicated), `lobbyDepth` (2.4–4.5 m), `serviceLobby` (back / shared), `fitout` (varied / repeated), `robotMaps` (own / transfer / building). The brief (40 floors, 100 people per floor, 20 robots, scenario) stays fixed. Changing the lifts regenerates every floor plan.
+
+```mermaid
+flowchart LR
+  G[Genome] --> L[Lift banks] --> C[Core layout] --> P[40 floor plans]
+  P --> SIM[Simulate 30 min: people, cars, robots scanning and mapping]
+  SITE[Site + date: sun, glare, weather] --> SIM
+  SIM --> M[Performance: waits, robot trips, sharing, encounters, core area, cost]
+  M --> S[Score]
+  S -- manual: keep A or B --> G
+  S -- automatic: 1 + λ evolution, N epochs --> G
+```
+
+**Score** (`Tower.performance()`): a weighted sum of people's wait (30%), journey (15%), robot trip time (15%), separation (10%, share of people riding with a robot and robot–crowd encounters), usable area (15%) and lift cost (15%).
+
+## 8. Real place and time
+
+The tower stands on the Avery Hall site (40.8083° N, 73.9613° W), the building grid turned 28.9° like Manhattan's. For the simulated date and time (morning scenario 8:30, lunch 12:15) `realworld.mjs` computes the sun's azimuth and elevation and the direct irradiance, from a clear-sky model or measured Open-Meteo data (forecast or ERA5 archive). Low, strong sun puts glare strips inside the sunlit façades on floors above L5 (`glareAt()`), which shortens the robots' lidar and slows them; rain or cold keeps people in the building at lunch (`lunchFactor()`). Each robot's geographic frame converts its local position to latitude, longitude and height.

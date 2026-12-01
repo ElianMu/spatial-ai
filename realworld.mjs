@@ -38,12 +38,12 @@ export function clearSky(elevDeg){if(elevDeg<=0)return {dni:0,dhi:0,ghi:0};const
 const ymd=d=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:SITE.tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return p;};
 // Fetch hourly weather around a date. Returns a series or throws (caller falls back to the model).
 export async function fetchWeather(date=new Date()){const day=ymd(date),ageDays=(Date.now()-date.getTime())/86400000;
- const vars='temperature_2m,cloud_cover,shortwave_radiation,direct_normal_irradiance,diffuse_radiation';
+ const vars='temperature_2m,cloud_cover,precipitation,shortwave_radiation,direct_normal_irradiance,diffuse_radiation';
  const url=ageDays>6?`https://archive-api.open-meteo.com/v1/archive?latitude=${SITE.lat}&longitude=${SITE.lon}&start_date=${day}&end_date=${day}&hourly=${vars}&timezone=${encodeURIComponent(SITE.tz)}`
   :`https://api.open-meteo.com/v1/forecast?latitude=${SITE.lat}&longitude=${SITE.lon}&hourly=${vars}&past_days=7&forecast_days=3&timezone=${encodeURIComponent(SITE.tz)}`;
  const r=await fetch(url);if(!r.ok)throw new Error(`Open-Meteo ${r.status}`);const j=await r.json(),h=j.hourly;
  return {source:ageDays>6?'Open-Meteo ERA5 archive (historic)':'Open-Meteo forecast API (measured + forecast)',url,utcOffsetSeconds:j.utc_offset_seconds,
-  hours:h.time.map((t,i)=>({t,temp:h.temperature_2m[i],cloud:h.cloud_cover[i],ghi:h.shortwave_radiation[i],dni:h.direct_normal_irradiance[i],dhi:h.diffuse_radiation[i]}))};}
+  hours:h.time.map((t,i)=>({t,temp:h.temperature_2m[i],cloud:h.cloud_cover[i],precip:h.precipitation?.[i]??0,ghi:h.shortwave_radiation[i],dni:h.direct_normal_irradiance[i],dhi:h.diffuse_radiation[i]}))};}
 
 // Local "YYYY-MM-DDTHH:00" key for a Date at the site.
 export function siteHourKey(d){const f=new Intl.DateTimeFormat('en-CA',{timeZone:SITE.tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(d),g=t=>f.find(x=>x.type===t).value;return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:00`;}
@@ -51,8 +51,8 @@ export function siteClock(d){return new Intl.DateTimeFormat('en-US',{timeZone:SI
 
 // Conditions at an instant: sun geometry + weather (measured if available, else modelled).
 export function conditionsAt(date,series=null){const sp=solarPosition(date),sun=sunVector(sp);let w=series?.hours.find(h=>h.t===siteHourKey(date)),source=series?.source;
- if(!w){const cs=clearSky(sp.elevation);w={temp:null,cloud:0,ghi:cs.ghi,dni:cs.dni,dhi:cs.dhi};source='clear-sky model (no measured data loaded)';}
- return {date,sun:sp,vector:sun,temp:w.temp,cloud:w.cloud,dni:w.dni??0,dhi:w.dhi??0,ghi:w.ghi??0,source,daylight:Math.max(0,Math.min(1,(sp.elevation+4)/14))};}
+ if(!w){const cs=clearSky(sp.elevation);w={temp:null,cloud:0,precip:0,ghi:cs.ghi,dni:cs.dni,dhi:cs.dhi};source='clear-sky model (no measured data loaded)';}
+ return {date,sun:sp,vector:sun,temp:w.temp,cloud:w.cloud,precip:w.precip??0,dni:w.dni??0,dhi:w.dhi??0,ghi:w.ghi??0,source,daylight:Math.max(0,Math.min(1,(sp.elevation+4)/14))};}
 
 const NORMAL={N:{x:0,z:-1},S:{x:0,z:1},W:{x:-1,z:0},E:{x:1,z:0}};
 // Room temperatures and glare regions from the conditions. Returns {temps: Map(roomId→°C), glare:[area]}.
