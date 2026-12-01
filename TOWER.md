@@ -2,7 +2,7 @@
 
 **Research question.** *What happens when you put a lot of robots in a tall building, and how should its lifts and core be designed for it?*
 
-This study extends the Hearth Tower project from one robot learning five floors (`index.html`) to twenty robots and 3,900 people sharing the lifts of a 40-storey office (`tower.html`). It follows **Simulation → Design insight → Design proposal**: each design decision below is backed by a simulation that can be re-run with `node tower-experiments.mjs`.
+This study extends the Hearth Tower project from one robot learning five floors (`floors.html`) to twenty robots and 3,900 people sharing the lifts of a 40-storey office (`index.html`, the home page). It follows **Simulation → Design insight → Design proposal**: each design decision below is backed by a simulation that can be re-run with `node tower-experiments.mjs`.
 
 > 中文摘要：在一栋 40 层、每层 100 人、20 台服务机器人的办公楼里，比较电梯分区、空中大堂、人机共享规则和机器人专用电梯。结论：机器人与人共乘会显著拖慢人的等候时间；"不同乘"的时间分离规则反而最差；空间分离（机器人专用井道）能完全消除冲突。设计方案是"空中大堂 + 全高机器人服务电梯"，以更少的底层井道达到良好的服务水平。
 
@@ -62,8 +62,10 @@ Numbers are averages of three seeds (`tower-results/*.csv`).
 ```text
 node tower-test.mjs          # 19 checks: determinism, mutation validity, accounting, policies, space model, speed
 node tower-experiments.mjs   # writes tower-results/*.csv and results.json (≈80 s)
-node server.cjs              # then open http://127.0.0.1:8088/tower.html
+node server.cjs              # then open http://127.0.0.1:8088/
 ```
+
+The Simulate workspace opens on a 3D view of the tower (`tower-3d.mjs`): one translucent shaft per car, coloured by zone and spanning only the floors it serves, the sky lobby as a teal slab, cars moving with the simulation, amber figures queuing at each lift lobby and teal robot cubes. The **Section** toggle shows the same run as a 2D section; add `?view=section` to the URL to open on it.
 
 ## 6. Limits
 

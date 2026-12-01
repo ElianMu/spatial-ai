@@ -47,10 +47,10 @@ $('#f-apply').onclick=()=>{const g=readForm();if(g.robotPolicy==='dedicated'&&g.
  if(g.sky>=0&&g.shuttleCars<1){$('#f-error').textContent='A sky lobby needs at least one shuttle car.';return;}
  if(!validTower(g)){$('#f-error').textContent='Zone tops must rise in steps of at least 3 floors and end at 39; one car count (1–8) per zone.';return;}
  $('#f-error').textContent='';const preset=$('#f-preset').value;if(preset)g.name=P[preset].name;else if(JSON.stringify(g)!==JSON.stringify(state.genome))g.name='Custom design';load(g);};
-function load(g,{start=false}={}){state.genome=clone(g);state.tower=new Tower(state.genome);state.running=start;$('#t-start').textContent=start?'Pause':'Start';fillForm(state.genome);
+function load(g,{start=false}={}){state.genome=clone(g);view3d?.build(state.genome);state.tower=new Tower(state.genome);state.running=start;$('#t-start').textContent=start?'Pause':'Start';fillForm(state.genome);
  $('#core-floor').max=g.floors-1;$('#t-scen-label').innerHTML=`<b style="color:#E9EDEA">${g.name??'Design'}</b> · ${SCENARIOS[g.scenario].label} · ${describeTower(g).zones}, ${describeTower(g).sky}, ${describeTower(g).robots}`;
  history.replaceState(null,'',`?g=${enc(state.genome)}${params.get('ws')?`&ws=${params.get('ws')}`:''}`);renderSim(true);}
-function renderSim(all=false){const t=state.tower,snap=t.snapshot();drawSection($('#c-section'),state.genome,snap);$('#t-clock').textContent=fmtTime(t.time);
+function renderSim(all=false){const t=state.tower,snap=t.snapshot();if(viewMode==='3d'&&view3d)view3d.update(snap);else drawSection($('#c-section'),state.genome,snap);$('#t-clock').textContent=fmtTime(t.time);
  if(all||state.frame%6===0)drawSpaceTime($('#c-st'),state.genome,t.trace,{window:t.time<600?null:900});
  if(all||state.frame%20===0){$('#t-perf').innerHTML=t.time<60?'<p class="muted">Press Start: measures appear after the first simulated minute.</p>':perfHTML(snap.score);$('#t-score').textContent=t.time<60?'–':snap.score.score.toFixed(1);}
  if(all)drawCore($('#c-core'),state.genome,+$('#core-floor').value);}
@@ -62,6 +62,15 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;state.frame++;
  if(state.running&&activeWs==='sim'){const t=state.tower,steps=Math.round(+$('#t-speed').value*dt/SPEC.dt);for(let i=0;i<steps&&t.time<SPEC.duration;i++)t.update(SPEC.dt);
   if(t.time>=SPEC.duration){state.running=false;$('#t-start').textContent='Run again';renderSim(true);}else renderSim();}
  cyoaTick(dt);requestAnimationFrame(loop);}
+
+// ---------------------------------------------------------------- 3D view ---
+let view3d=null,viewMode=params.get('view')==='section'?'section':'3d';
+const SECTION_NOTE='Amber bars: people waiting · teal dots: robots waiting / working · teal outline: robot aboard',V3D_NOTE=$('#view-note').textContent;
+async function setView(mode){viewMode=mode;$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+ if(mode==='3d'&&!view3d){try{const m=await import('./tower-3d.mjs?v=20261201');view3d=m.createTowerView($('#v3d'));view3d.build(state.genome);}
+  catch(e){console.warn('3D view unavailable',e);$('#view-seg [data-view="3d"]').disabled=true;viewMode=mode='section';$$('#view-seg button').forEach(b=>b.classList.toggle('active',b.dataset.view==='section'));}}
+ $('#v3d').hidden=mode!=='3d';$('.sim-grid').classList.toggle('wide3d',mode==='3d');$('#c-section').hidden=mode==='3d';$('#view-note').textContent=mode==='3d'?V3D_NOTE:SECTION_NOTE;renderSim(true);}
+$$('#view-seg button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 
 // ---------------------------------------------------------------- workspaces ---
 let activeWs='sim';
@@ -135,7 +144,7 @@ function redrawGallery(){if(!galleryCache)return;galleryCache.forEach((it,i)=>{c
 
 // ---------------------------------------------------------------- method + score notes ---
 function renderMethod(){$('#method').innerHTML=`
-<p>The five-floor <a href="index.html">Hearth Tower model</a> shows how one robot, MOMO, discovers a building and its lifts with simulated sensors. This workspace zooms out to the question an architect has to settle first for a tall building: <b>how many lift shafts, in which zones, and how robots share them with people</b>. It simulates floors, cars and queues rather than rooms, so a 40-storey option takes about a tenth of a second and the designer can compare hundreds.</p>
+<p>The five-floor <a href="floors.html">Hearth Tower model</a> shows how one robot, MOMO, discovers a building and its lifts with simulated sensors. This workspace zooms out to the question an architect has to settle first for a tall building: <b>how many lift shafts, in which zones, and how robots share them with people</b>. It simulates floors, cars and queues rather than rooms, so a 40-storey option takes about a tenth of a second and the designer can compare hundreds.</p>
 <h2>The brief (fixed)</h2><p>40 storeys (ground lobby + 39 floors), ${SPEC.plate} m² per floor, ${SPEC.floorHeight} m floor to floor, 100 people per office floor, 20 service robots (delivery and cleaning). 30 simulated minutes; peak demand between minute ${SPEC.peak[0]/60} and ${SPEC.peak[1]/60}.</p>
 <h2>What the designer may change</h2><table><tr><th>Gene</th><th>Meaning</th></tr><tr><td>Zone tops, cars per zone</td><td>Local lift banks, each serving a contiguous band of floors from its lobby</td></tr><tr><td>Sky lobby, shuttle cars</td><td>Upper zones start from a transfer floor reached by express shuttles; their shafts stack above the lower zones' shafts</td></tr><tr><td>Robot service lifts</td><td>Cars only robots use, stopping at every floor</td></tr><tr><td>Robot policy</td><td>${Object.values(POLICIES).map(p=>`<b>${p.label}</b>: ${p.why}`).join('<br>')}</td></tr></table>
 <h2>Agents</h2><p><b>People</b> appear at the ground lobby (morning) or on their floor, call a car and ride, changing at the sky lobby when needed. Their goal is to reach their floor quickly. <b>Robots</b> work on a floor for 1–2.5 minutes, then take a lift to their next task. Each robot remembers how long it waited for each bank and uses that memory to choose between the service lift and the passenger lifts. <b>Cars</b> answer hall calls with the lowest estimated arrival time, collect calls in their direction of travel and return to their lobby when idle.</p>
@@ -149,5 +158,5 @@ $('#t-score-note').innerHTML=scoreNote();
 
 // ---------------------------------------------------------------- boot ---
 load(state.genome,{start:params.get('autostart')==='1'});if(params.get('speed'))$('#t-speed').value=params.get('speed');
-showWs(params.get('ws')||'sim');requestAnimationFrame(loop);
+showWs(params.get('ws')||'sim');setView(viewMode);requestAnimationFrame(loop);
 window.towerApp={state,load,showWs,cyoaStart,cyoaRound,choose,evolve,evo,cy};

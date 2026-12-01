@@ -8,8 +8,8 @@ Ten staff members (two per floor) and an office dog share the building. Each age
 
 ## Two scales
 
-* **`index.html` — the five-floor model.** One robot, MOMO, learns a building with simulated sensors, including how to find and ride its lifts.
-* **`tower.html` — robot-aware vertical circulation.** Twenty robots and 3,900 people share the lifts of a 40-storey office. Compare lift zoning, sky lobbies, robot service lifts and sharing rules; breed new lift systems in the designer; see the findings and the design proposal. Write-up: [TOWER.md](TOWER.md).
+* **`floors.html` — the five-floor model.** One robot, MOMO, learns a building with simulated sensors, including how to find and ride its lifts.
+* **`index.html` (home page) — robot-aware vertical circulation.** Twenty robots and 3,900 people share the lifts of a 40-storey office. Watch it run as a 3D tower (orbit and zoom; shafts coloured by zone, moving cars, queues and robots) or as a 2D section. Compare lift zoning, sky lobbies, robot service lifts and sharing rules; breed new lift systems in the designer; see the findings and the design proposal. Write-up: [TOWER.md](TOWER.md).
 
 ## The building
 
@@ -42,7 +42,7 @@ Use Node.js. There are no npm dependencies and no build step.
 node server.cjs
 ```
 
-Open http://127.0.0.1:8088/ . Serve the page over HTTP rather than opening `index.html` directly. Three.js 0.170.0 loads from jsDelivr and weather from Open-Meteo, so internet access is required (without it the sun still follows the true solar geometry with a clear-sky model). The environment designer uses module Web Workers (any current Chrome, Edge, Safari or Firefox). All textures are generated procedurally at start-up, so there are no asset downloads.
+Open http://127.0.0.1:8088/ for the 40-floor lift study, or http://127.0.0.1:8088/floors.html for the five-floor 3D model. Serve the pages over HTTP rather than opening the files directly. Three.js 0.170.0 loads from jsDelivr and weather from Open-Meteo, so internet access is required (without it the sun still follows the true solar geometry with a clear-sky model). The environment designer uses module Web Workers (any current Chrome, Edge, Safari or Firefox). All textures are generated procedurally at start-up, so there are no asset downloads.
 
 ## Explore
 
@@ -101,6 +101,6 @@ node tower-experiments.mjs    # re-run the tower study (writes tower-results/)
 | `evaluate.mjs`, `evolve-worker.mjs`, `designer.mjs` | Headless evaluation, Web Worker, environment designer UI |
 | `scene.mjs`, `furniture.mjs`, `materials.mjs` | Observer rendering and view modes |
 | `robot-knowledge.mjs`, `robot-view.mjs` | Memory-only reconstruction |
-| `app.mjs`, `index.html`, `style.css` | Interface |
-| `tower-sim.mjs`, `tower-draw.mjs`, `tower-app.mjs`, `tower-findings.mjs`, `tower-worker.mjs`, `tower.html`, `tower.css` | Vertical-circulation study: simulation, drawings, designer, findings |
+| `app.mjs`, `floors.html`, `style.css` | Interface of the five-floor model |
+| `tower-sim.mjs`, `tower-draw.mjs`, `tower-app.mjs`, `tower-findings.mjs`, `tower-worker.mjs`, `index.html`, `tower.css` | Vertical-circulation study: simulation, drawings, designer, findings |
 | `tower-experiments.mjs`, `tower-results/`, `tower-gallery.json` | Study runs and gallery environments |
